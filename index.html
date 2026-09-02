@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>NEON ASCENSION</title>
+<style>
+  :root{
+    --cyan: #00f3ff;
+    --magenta: #ff00ff;
+    --bg: #050505;
+    --toxic: #1a051a;
+    --sky-top: #050505;
+    --sky-bottom: #1a051a;
+  }
+
+  *{
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    touch-action: manipulation;
+  }
+
+  html, body{
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); overflow: hidden;
+    font-family: 'Courier New', 'Consolas', monospace;
+  }
+
+  body{ display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100dvh; }
+
+  /* ---------- HUD ---------- */
+  #hud{
+    width: min(94vw, 420px);
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 6px; color: var(--cyan);
+    text-shadow: 0 0 8px var(--cyan); letter-spacing: 2px;
+  }
+  #hud .label{ font-size: 0.75rem; color: var(--magenta); text-shadow: 0 0 8px var(--magenta); }
+  #score{ font-size: 1.6rem; font-weight: bold; }
+  #best{ font-size: 1rem; opacity: 0.8; }
+
+  /* ---------- Zone de jeu ---------- */
+  #gameArea{
+    position: relative; width: min(94vw, 420px); height: min(78vh, 680px);
+    background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 100%);
+    transition: background 0.6s ease-out;
+    border: 2px solid var(--cyan); border-radius: 6px;
+    box-shadow: 0 0 15px rgba(0,243,255,0.4), 0 0 40px rgba(255,0,255,0.1) inset;
+    overflow: hidden;
+    perspective: 1000px;
+  }
+
+  /* Etoiles qui dérivent vers le bas pour renforcer la sensation d'ascension */
+  #stars{
+    position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0;
+  }
+  .star{
+    position: absolute; width: 2px; height: 2px; border-radius: 50%;
+    background: #fff; opacity: 0.6;
+    animation: starDrift linear infinite;
+  }
+  @keyframes starDrift{
+    from{ transform: translateY(-10px); }
+    to{ transform: translateY(120vh); }
+  }
+
+  /* Vignette pour la profondeur */
+  #vignette{
+    position: absolute; inset: 0; pointer-events: none; z-index: 15;
+    box-shadow: inset 0 0 60px 20px rgba(0,0,0,0.7);
+  }
+
+  /* Silhouette de ville (parallaxe lente, derrière la grille) */
+  #skyline{
+    position: absolute; bottom: 0; left: 0; width: 100%; height: 65%;
+    pointer-events: none; z-index: 0; opacity: 0.5;
+    transition: transform 0.5s ease-out;
+  }
+  .building{
+    position: absolute; bottom: 0;
+    background: linear-gradient(180deg, rgba(0,243,255,0.10), rgba(255,0,255,0.06));
+    border-top: 1px solid rgba(0,243,255,0.3);
+  }
+  .building.win{
+    position: absolute; width: 3px; height: 3px; background: rgba(255,255,150,0.6);
+    box-shadow: 0 0 3px rgba(255,255,150,0.8);
+  }
+
+  /* Effet glitch chromatique (checkpoints / sauvetages) */
+  #glitchLayer{
+    position: absolute; inset: 0; pointer-events: none; z-index: 18;
+    opacity: 0; mix-blend-mode: screen; will-change: opacity, transform, filter;
+  }
+  #glitchLayer.glitch-active{ animation: glitchAnim 0.4s steps(2, end); }
+  @keyframes glitchAnim{
+    0%{ opacity: 0; transform: translate(0,0); filter: hue-rotate(0deg); background: transparent; }
+    10%{ opacity: 0.85; transform: translate(-5px, 2px); filter: hue-rotate(90deg); background: linear-gradient(90deg, rgba(255,0,255,0.45), rgba(0,243,255,0.45)); }
+    25%{ opacity: 0.7; transform: translate(5px, -3px); filter: hue-rotate(180deg); }
+    40%{ opacity: 0.6; transform: translate(-4px, 1px); filter: hue-rotate(270deg); }
+    60%{ opacity: 0.4; transform: translate(3px, -2px); filter: hue-rotate(360deg); }
+    100%{ opacity: 0; transform: translate(0,0); background: transparent; }
+  }
+
+  /* Lignes-guides pointillées (assistance de visée, activable) */
+  #guideLines{ position: absolute; inset: 0; pointer-events: none; z-index: 6; display: none; }
+  #guideLines.visible{ display: block; }
+  .guide-line{
+    position: absolute; top: 0; bottom: 0; width: 0;
+    border-left: 2px dashed rgba(0,243,255,0.55);
+  }
+
+  /* Toast (succès / checkpoints / power-ups) */
+  #toast{
+    position: absolute; top: 64px; left: 50%; transform: translate(-50%, -10px);
+    padding: 8px 16px; border-radius: 20px; white-space: nowrap;
+    background: rgba(5,5,5,0.85); border: 1px solid var(--cyan); color: #fff;
+    font-size: 0.8rem; letter-spacing: 1px; text-shadow: 0 0 6px var(--cyan);
+    opacity: 0; z-index: 17; pointer-events: none;
+  }
+  #toast.toast-show{ animation: toastPop 1.4s ease-out forwards; }
+  #toast.toast-save{ border-color: #7CFC7C; text-shadow: 0 0 6px #7CFC7C; }
+  #toast.toast-achv{ border-color: gold; text-shadow: 0 0 6px gold; }
+  @keyframes toastPop{
+    0%{ opacity: 0; transform: translate(-50%, -10px); }
+    12%{ opacity: 1; transform: translate(-50%, 0); }
+    85%{ opacity: 1; transform: translate(-50%, 0); }
+    100%{ opacity: 0; transform: translate(-50%, -10px); }
+  }
+
+  /* Power-up : bloc doré — statique, sans animation, juste un texte.
+     Le libellé est placé DANS UN COIN AU-DESSUS du bloc (jamais centré dessus)
+     pour ne jamais fausser la perception de l'alignement avec le câble,
+     même quand le bloc est très étroit. */
+  #activeBlock.powerup::after{
+    animation: none;
+    box-shadow: 0 0 16px gold, 0 0 4px #fff inset;
+    filter: brightness(1.15);
+    border: 2px solid gold;
+  }
+  #activeBlock .powerup-label{
+    position: absolute; top: -16px; left: 0;
+    font-size: 9px; font-weight: bold; letter-spacing: 0.5px; color: gold;
+    background: rgba(5,5,5,0.75); border: 1px solid gold; border-radius: 3px;
+    padding: 1px 5px; white-space: nowrap;
+    text-shadow: 0 0 4px gold; pointer-events: none; z-index: 2;
+  }
+
+  /* Blocs impliqués dans un perfect : coloration dorée immédiate et permanente,
+     sans transition (le changement doit être net, au moment exact de l'impact) */
+  .block{ transition: none; }
+  .block.combo-gold{
+    background: rgba(255, 215, 0, 0.6) !important;
+    border-color: gold !important;
+    box-shadow: 0 0 16px gold, 0 0 28px rgba(255,215,0,0.5), 0 0 4px #fff inset !important;
+  }
+  /* Le "support" (bloc déjà posé sous le tout premier Perfect d'une série)
+     est nettement assombri, pour bien distinguer l'origine de la série */
+  .block.perfect-origin{
+    filter: brightness(0.4);
+    box-shadow: 0 0 4px rgba(0,0,0,0.8) inset !important;
+  }
+
+  /* Barre des effets actifs (durée des power-ups en cours) */
+  #effectsBar{
+    width: min(94vw, 420px); display: none; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 6px; justify-content: center;
+  }
+  .effect-chip{
+    background: rgba(255,215,0,0.08); border: 1px solid gold; color: gold;
+    font-size: 0.68rem; letter-spacing: 0.5px; padding: 3px 8px; border-radius: 12px;
+    text-shadow: 0 0 6px gold;
+  }
+
+  /* Silhouettes de nuages (apparaissent avec l'altitude, puis s'estompent) */
+  #clouds{
+    position: absolute; inset: 0; pointer-events: none; z-index: 1;
+    opacity: 0; transition: opacity 1s ease-out;
+  }
+  .cloud{
+    position: absolute; background: #fff; border-radius: 50%; filter: blur(5px);
+    animation: cloudDrift ease-in-out infinite alternate;
+  }
+  @keyframes cloudDrift{ from{ transform: translateX(0); } to{ transform: translateX(40px); } }
+
+  /* Palier de blocs empilés (célébration graduée — version spectaculaire) */
+  #milestoneFlash{
+    position: absolute; inset: 0; pointer-events: none; z-index: 18; opacity: 0;
+    will-change: opacity;
+  }
+  #milestoneFlash.flash-1{ background: radial-gradient(circle, rgba(0,243,255,0.35) 0%, transparent 65%); }
+  #milestoneFlash.flash-2{ background: radial-gradient(circle, rgba(255,215,0,0.5) 0%, transparent 65%); }
+  #milestoneFlash.flash-3{ background: radial-gradient(circle, rgba(255,0,255,0.55) 0%, transparent 65%); }
+  #milestoneFlash.flash-4{ background: radial-gradient(circle, rgba(255,255,255,0.7) 0%, transparent 70%); }
+  #milestoneFlash.flash-active{ animation: milestoneFlashAnim 0.7s ease-out forwards; }
+  @keyframes milestoneFlashAnim{
+    0%{ opacity: 0; }
+    12%{ opacity: 1; }
+    100%{ opacity: 0; }
+  }
+
+  #milestonePopup{
+    position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%) scale(0.5);
+    font-weight: bold; text-align: center; pointer-events: none; z-index: 19; opacity: 0;
+    will-change: transform, opacity;
+  }
+  #milestonePopup::before, #milestonePopup::after{
+    content: ''; position: absolute; left: 50%; top: 50%; width: 140px; height: 140px;
+    border-radius: 50%; border: 3px solid currentColor;
+    transform: translate(-50%, -50%) scale(0.3); opacity: 0; pointer-events: none;
+  }
+  #milestonePopup.show::before{ animation: ringExpand 1s ease-out forwards; }
+  #milestonePopup.show::after{ animation: ringExpand 1s ease-out 0.15s forwards; }
+  @keyframes ringExpand{
+    0%{ opacity: 0.9; transform: translate(-50%, -50%) scale(0.3); }
+    100%{ opacity: 0; transform: translate(-50%, -50%) scale(2.6); }
+  }
+  #milestonePopup .num{ display: block; line-height: 1; }
+  #milestonePopup .sub{ display: block; font-size: 0.8rem; letter-spacing: 3px; margin-top: 6px; opacity: 0.9; }
+  #milestonePopup.tier-1{ color: var(--cyan); text-shadow: 0 0 12px var(--cyan), 0 0 24px var(--cyan); }
+  #milestonePopup.tier-1 .num{ font-size: 2.8rem; }
+  #milestonePopup.tier-2{ color: gold; text-shadow: 0 0 18px gold, 0 0 36px gold, 0 0 60px gold; }
+  #milestonePopup.tier-2 .num{ font-size: 3.8rem; }
+  #milestonePopup.tier-3{ color: var(--magenta); text-shadow: 0 0 22px var(--magenta), 0 0 44px var(--magenta), 0 0 70px var(--magenta); }
+  #milestonePopup.tier-3 .num{ font-size: 5rem; }
+  #milestonePopup.tier-4{
+    background: linear-gradient(90deg, var(--cyan), var(--magenta), gold, var(--cyan));
+    background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: rainbowShift 1.2s linear infinite;
+    text-shadow: none; filter: drop-shadow(0 0 24px #fff);
+  }
+  #milestonePopup.tier-4::before, #milestonePopup.tier-4::after{ border-color: gold; }
+  #milestonePopup.tier-4 .num{ font-size: 6.5rem; }
+  #milestonePopup.tier-4 .sub{ color: #fff; text-shadow: 0 0 10px #fff; -webkit-text-fill-color: #fff; }
+  @keyframes rainbowShift{ to{ background-position: 300% 0; } }
+  #milestonePopup.show{ animation: milestonePop 1.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+  @keyframes milestonePop{
+    0%{ opacity: 0; transform: translate(-50%, -30%) scale(0.15); }
+    14%{ opacity: 1; transform: translate(-50%, -50%) scale(1.45); }
+    28%{ transform: translate(-50%, -50%) scale(0.88); }
+    42%{ transform: translate(-50%, -50%) scale(1.12); }
+    58%{ transform: translate(-50%, -50%) scale(1); }
+    85%{ opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    100%{ opacity: 0; transform: translate(-50%, -62%) scale(0.85); }
+  }
+
+  /* Dialogue meta (le jeu "parle" à l'utilisateur après 10 combos) */
+  #dialogueOverlay{
+    position: absolute; inset: 0; background: rgba(2,2,4,0.92); z-index: 30;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 18px; opacity: 0; pointer-events: none; transition: opacity 0.3s;
+    text-align: center; padding: 24px;
+  }
+  #dialogueOverlay.visible{ opacity: 1; pointer-events: auto; }
+  #dialogueOverlay.glitch-in{ animation: glitchAnim 0.4s steps(2, end); }
+  #dialogueSpeaker{
+    font-size: 0.7rem; letter-spacing: 4px; opacity: 0.7;
+  }
+  #dialogueSpeaker.mood-impressed{ color: var(--cyan); text-shadow: 0 0 8px var(--cyan); }
+  #dialogueSpeaker.mood-suspicious{ color: var(--magenta); text-shadow: 0 0 8px var(--magenta); }
+  #dialogueSpeaker.mood-challenge{ color: #ff4444; text-shadow: 0 0 8px #ff4444; }
+  #dialogueSpeaker.mood-legend{ color: gold; text-shadow: 0 0 8px gold; }
+  #dialogueText{
+    font-size: 1.05rem; color: #fff; max-width: 90%; line-height: 1.5;
+    text-shadow: 0 0 8px rgba(255,255,255,0.4); min-height: 3.2em;
+  }
+  #dialogueText .cursor{ animation: blink 0.8s steps(1) infinite; }
+  #dialogueContinueBtn{
+    padding: 10px 26px; background: transparent; border: 2px solid var(--cyan); color: var(--cyan);
+    font-family: inherit; letter-spacing: 2px; border-radius: 4px; cursor: pointer;
+    text-shadow: 0 0 6px var(--cyan); opacity: 0; transition: opacity 0.3s;
+  }
+  #dialogueContinueBtn.ready{ opacity: 1; }
+
+  /* Barre d'outils sous le HUD */
+  #toolbar{
+    width: min(94vw, 420px); display: flex; justify-content: flex-end; gap: 8px;
+    margin-bottom: 6px;
+  }
+  .toolBtn{
+    background: transparent; border: 1px solid var(--cyan); color: var(--cyan);
+    width: 30px; height: 30px; border-radius: 50%; font-size: 0.85rem;
+    cursor: pointer; text-shadow: 0 0 6px var(--cyan);
+    box-shadow: 0 0 8px rgba(0,243,255,0.3); line-height: 1;
+  }
+  .toolBtn.muted, .toolBtn.off{ border-color: #555; color: #555; text-shadow: none; box-shadow: none; }
+
+  /* Panneau des succès */
+  #achievementsPanel{
+    position: absolute; inset: 0; background: rgba(5,5,5,0.94); z-index: 25;
+    display: flex; flex-direction: column; padding: 18px; overflow-y: auto;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s;
+  }
+  #achievementsPanel.visible{ opacity: 1; pointer-events: auto; }
+  #achievementsPanel h2{
+    margin: 0 0 12px; color: var(--cyan); text-shadow: 0 0 10px var(--cyan);
+    letter-spacing: 3px; font-size: 1.2rem;
+  }
+  .achv-item{
+    display: flex; gap: 10px; align-items: center; padding: 8px 4px;
+    border-bottom: 1px solid rgba(0,243,255,0.15); color: #666;
+  }
+  .achv-item.unlocked{ color: var(--cyan); text-shadow: 0 0 6px var(--cyan); }
+  .achv-icon{ font-size: 1.2rem; width: 24px; text-align: center; }
+  .achv-text .achv-label{ font-size: 0.85rem; font-weight: bold; }
+  .achv-text .achv-desc{ font-size: 0.7rem; opacity: 0.7; }
+  #closeAchvBtn{
+    margin-top: 14px; align-self: center; padding: 8px 22px; background: transparent;
+    border: 2px solid var(--magenta); color: var(--magenta); font-family: inherit;
+    border-radius: 4px; cursor: pointer; letter-spacing: 2px; text-shadow: 0 0 6px var(--magenta);
+  }
+
+  /* Panneau debug */
+  #debugPanel{
+    position: absolute; inset: 0; background: rgba(5,5,5,0.94); z-index: 26;
+    display: flex; flex-direction: column; padding: 18px; overflow-y: auto;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s;
+  }
+  #debugPanel.visible{ opacity: 1; pointer-events: auto; }
+  #debugPanel h2{
+    margin: 0 0 12px; color: gold; text-shadow: 0 0 10px gold;
+    letter-spacing: 3px; font-size: 1.2rem;
+  }
+  #debugPanel .debug-sep{
+    margin: 14px 0 6px; font-size: 0.75rem; letter-spacing: 1px; color: var(--cyan);
+    text-shadow: 0 0 6px var(--cyan);
+  }
+  .debug-row{
+    display: flex; align-items: center; gap: 8px; padding: 6px 2px;
+    font-size: 0.8rem; color: #ddd; cursor: pointer;
+  }
+  .debug-row input[type="checkbox"]{ width: 16px; height: 16px; accent-color: gold; }
+  #debugPanel input[type="range"]{
+    width: 100%; accent-color: var(--cyan); margin: 4px 0 8px;
+  }
+  #closeDebugBtn{
+    margin-top: 16px; align-self: center; padding: 8px 22px; background: transparent;
+    border: 2px solid gold; color: gold; font-family: inherit;
+    border-radius: 4px; cursor: pointer; letter-spacing: 2px; text-shadow: 0 0 6px gold;
+  }
+
+  #cityscape{
+    position: absolute; bottom: 0; left: 0; width: 100%; height: 200%;
+    background:
+      linear-gradient(rgba(0,243,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,243,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    transition: transform 0.5s ease-out;
+    pointer-events: none; opacity: 0.5;
+  }
+
+  #fog{
+    position: absolute; bottom: 0; left: 0; width: 100%; height: 150px;
+    background: linear-gradient(to top, rgba(255,0,255,0.15), transparent);
+    pointer-events: none; z-index: 1;
+  }
+
+  .shake { animation: screenShake 0.3s ease-out; }
+  @keyframes screenShake {
+    0% { transform: translate(2px, 2px); }
+    20% { transform: translate(-2px, -2px); }
+    40% { transform: translate(-2px, 2px); }
+    60% { transform: translate(2px, -2px); }
+    100% { transform: translate(0, 0); }
+  }
+
+  #towerWrapper{
+    position: absolute; left: 0; bottom: 0; width: 100%; height: 100%;
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+    will-change: transform; z-index: 2;
+  }
+
+  .block{ position: absolute; border-radius: 3px; will-change: transform, left, bottom; }
+
+  /* Animations d'impact */
+  @keyframes blockImpact {
+    0% { transform: scale(1.03, 0.85) translateY(2px); filter: brightness(1.5); }
+    50% { transform: scale(0.97, 1.05) translateY(-1px); }
+    100% { transform: scale(1, 1) translateY(0); filter: brightness(1); }
+  }
+  .impact { animation: blockImpact 0.3s ease-out forwards; }
+
+  .perfect-flash {
+    position: absolute; inset: 0;
+    animation: perfectFlash 0.5s ease-out forwards; pointer-events: none; border-radius: 3px;
+  }
+  @keyframes perfectFlash { 0% { background: #fff; box-shadow: 0 0 30px #fff; opacity: 1; } 100% { background: transparent; opacity: 0; } }
+
+  .block.c-cyan{ background: rgba(0,243,255,0.25); border: 1px solid var(--cyan); box-shadow: 0 0 10px var(--cyan), 0 0 2px #fff inset; }
+  .block.c-magenta{ background: rgba(255,0,255,0.25); border: 1px solid var(--magenta); box-shadow: 0 0 10px var(--magenta), 0 0 2px #fff inset; }
+
+  /* Le câble pendulaire attaché directement à l'écran */
+  #cable {
+    position: absolute; top: 0; left: 50%;
+    width: 2px; height: 1000px;
+    background: linear-gradient(to bottom, transparent, var(--cyan));
+    transform-origin: top center;
+    pointer-events: none; z-index: 3;
+    opacity: 0.6;
+    transition: opacity 0.1s;
+    will-change: transform, height;
+  }
+  #cable.c-magenta { background: linear-gradient(to bottom, transparent, var(--magenta)); }
+
+  #hook{
+    position: absolute; top: -6px; left: 50%; width: 12px; height: 12px;
+    margin-left: -6px; border-radius: 50%; background: var(--cyan);
+    box-shadow: 0 0 10px var(--cyan), 0 0 20px var(--cyan); z-index: 3;
+  }
+  #hook.c-magenta{ background: var(--magenta); box-shadow: 0 0 10px var(--magenta), 0 0 20px var(--magenta); }
+
+  /* Bloc suspendu */
+  #activeBlock{ position: absolute; border-radius: 3px; z-index: 4; transform-origin: center center; }
+  #activeBlock::after {
+    content: ''; position: absolute; inset: 0; border-radius: 3px;
+    animation: pulseGlow 0.9s infinite alternate; pointer-events: none;
+  }
+
+  @keyframes pulseGlow{
+    from{ box-shadow: 0 0 8px var(--cyan), 0 0 2px #fff inset; filter: brightness(1); border: 1px solid var(--cyan); }
+    to{ box-shadow: 0 0 20px var(--cyan), 0 0 6px #fff inset; filter: brightness(1.3); border: 1px solid #fff; }
+  }
+  #activeBlock.magenta::after{ animation-name: pulseGlowMagenta; }
+  @keyframes pulseGlowMagenta{
+    from{ box-shadow: 0 0 8px var(--magenta), 0 0 2px #fff inset; filter: brightness(1); border: 1px solid var(--magenta); }
+    to{ box-shadow: 0 0 20px var(--magenta), 0 0 6px #fff inset; filter: brightness(1.3); border: 1px solid #fff; }
+  }
+
+  /* Débris */
+  .debris {
+    position: absolute; border-radius: 3px; will-change: transform, opacity;
+    animation: debrisFall 1.2s cubic-bezier(0.55, 0.085, 0.68, 0.53) forwards; pointer-events: none; z-index: 10;
+  }
+  @keyframes debrisFall {
+    0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+    100% { transform: translate(var(--fall-x), 800px) rotate(var(--fall-dir)); opacity: 0; }
+  }
+
+  /* Etincelles d'impact */
+  .spark{
+    position: absolute; width: 4px; height: 4px; border-radius: 50%;
+    pointer-events: none; z-index: 12; will-change: transform, opacity;
+    animation: sparkFly 0.5s ease-out forwards;
+  }
+  @keyframes sparkFly{
+    0%{ transform: translate(0,0) scale(1); opacity: 1; }
+    100%{ transform: translate(var(--sx), var(--sy)) scale(0.2); opacity: 0; }
+  }
+
+  /* Popup de combo */
+  #comboPopup{
+    position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%) scale(0.6);
+    color: #fff; font-size: 1.4rem; font-weight: bold; letter-spacing: 2px;
+    text-shadow: 0 0 12px var(--cyan), 0 0 24px var(--magenta);
+    pointer-events: none; z-index: 16; opacity: 0;
+  }
+  #comboPopup.pop{
+    animation: comboPop 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+  @keyframes comboPop{
+    0%{ opacity: 0; transform: translate(-50%, -40%) scale(0.4); }
+    30%{ opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+    70%{ opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    100%{ opacity: 0; transform: translate(-50%, -65%) scale(0.9); }
+  }
+
+  /* Bouton son */
+  #muteBtn{
+    background: transparent; border: 1px solid var(--cyan); color: var(--cyan);
+    width: 30px; height: 30px; border-radius: 50%; font-size: 0.9rem;
+    cursor: pointer; text-shadow: 0 0 6px var(--cyan);
+    box-shadow: 0 0 8px rgba(0,243,255,0.3); line-height: 1;
+  }
+  #muteBtn.muted{ border-color: #555; color: #555; text-shadow: none; box-shadow: none; }
+
+  #hint{
+    position: absolute; top: 40px; left: 0; width: 100%; text-align: center;
+    color: var(--magenta); font-size: 0.75rem; letter-spacing: 3px;
+    text-shadow: 0 0 8px var(--magenta); animation: blink 1.4s infinite; pointer-events: none; z-index: 5;
+  }
+  @keyframes blink{ 0%, 100%{ opacity: 1; } 50%{ opacity: 0.2; } }
+  #hint.hidden{ display: none; }
+
+  /* ---------- Ecran Game Over ---------- */
+  #gameOverScreen{
+    position: absolute; inset: 0; background: rgba(5,5,5,0.9);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    z-index: 20; opacity: 0; transition: opacity 0.3s; pointer-events: none;
+  }
+  #gameOverScreen.visible{ opacity: 1; pointer-events: auto; }
+  #gameOverScreen h1{ margin: 0; font-size: 2rem; color: var(--magenta); text-shadow: 0 0 20px var(--magenta); letter-spacing: 4px; }
+  #gameOverScreen p{ margin: 0; color: var(--cyan); font-size: 1.1rem; }
+
+  #restartBtn{
+    margin-top: 10px; padding: 12px 28px; background: transparent; border: 2px solid var(--cyan);
+    color: var(--cyan); font-family: inherit; font-size: 1rem; letter-spacing: 2px;
+    border-radius: 4px; cursor: pointer; text-shadow: 0 0 8px var(--cyan);
+    box-shadow: 0 0 12px rgba(0,243,255,0.4) inset; transition: transform 0.1s;
+  }
+  #restartBtn:active{ transform: scale(0.9); border-color: var(--magenta); color: var(--magenta); }
+
+  #footerTip{ margin-top: 10px; color: #555; font-size: 0.7rem; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+
+  <div id="hud">
+    <div>
+      <div class="label">ALTITUDE</div>
+      <div id="score"><span id="scoreValue">0 m</span></div>
+    </div>
+    <div>
+      <div class="label">MAX</div>
+      <div id="best">0 m</div>
+    </div>
+  </div>
+
+  <div id="toolbar">
+    <button id="guideBtn" class="toolBtn off" title="Guide de visée">┆</button>
+    <button id="trophyBtn" class="toolBtn" title="Succès">🏆</button>
+    <button id="debugBtn" class="toolBtn" title="Debug">🛠</button>
+    <button id="muteBtn" class="toolBtn" title="Son on/off">♪</button>
+  </div>
+
+  <div id="effectsBar"></div>
+
+  <div id="gameArea" tabindex="0">
+    <div id="stars"></div>
+    <div id="skyline"></div>
+    <div id="clouds"></div>
+    <div id="cityscape"></div>
+    <div id="fog"></div>
+    <div id="hint">FUIS LA SURFACE</div>
+
+    <div id="hook"></div>
+    <div id="cable"></div>
+    <div id="guideLines"></div>
+    <div id="comboPopup"></div>
+    <div id="milestoneFlash"></div>
+    <div id="milestonePopup"></div>
+    <div id="toast"></div>
+    <div id="glitchLayer"></div>
+    <div id="vignette"></div>
+
+    <div id="towerWrapper">
+      <div id="stack"></div>
+      <div id="activeBlock"></div>
+    </div>
+
+    <div id="gameOverScreen">
+      <h1>CHUTE</h1>
+      <p id="finalScore">Altitude atteinte : 0 m</p>
+      <button id="restartBtn">REESSAYER</button>
+    </div>
+
+    <div id="achievementsPanel">
+      <h2>SUCCÈS</h2>
+      <div id="achvList"></div>
+      <button id="closeAchvBtn">FERMER</button>
+    </div>
+
+    <div id="debugPanel">
+      <h2>DEBUG</h2>
+
+      <label class="debug-row"><input type="checkbox" id="fullPerfectToggle"> Mode Full Perfect (aide au test)</label>
+      <label class="debug-row"><input type="checkbox" id="ignoreStackingToggle"> Ignorer la règle anti-cumul (les bonus peuvent réapparaître sans attendre)</label>
+
+      <div class="debug-sep">Tolérance "Perfect" : <span id="toleranceValue">5px</span></div>
+      <input type="range" id="toleranceSlider" min="1" max="40" value="5">
+
+      <div class="debug-sep">Fréquence des bonus : <span id="freqValue">18%</span></div>
+      <input type="range" id="freqSlider" min="0" max="100" value="18">
+
+      <div class="debug-sep">Bonus actifs</div>
+      <label class="debug-row"><input type="checkbox" id="toggleSLOW" checked> ⏱ Ralenti</label>
+      <label class="debug-row"><input type="checkbox" id="toggleWIDE" checked> ↔ Élargi</label>
+      <label class="debug-row"><input type="checkbox" id="toggleMAGNET" checked> 🧲 Aimant</label>
+      <label class="debug-row"><input type="checkbox" id="toggleSHIELD" checked> 🛡 Bouclier</label>
+      <label class="debug-row"><input type="checkbox" id="toggleUNBREAKABLE" checked> 🧱 Incassable</label>
+
+      <button id="closeDebugBtn">FERMER</button>
+    </div>
+
+    <div id="dialogueOverlay">
+      <div id="dialogueSpeaker">LE SYSTÈME</div>
+      <div id="dialogueText"></div>
+      <button id="dialogueContinueBtn">CONTINUER</button>
+    </div>
+  </div>
+
+  <div id="footerTip">clic / tap / espace pour sectionner le câble</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const gameArea = document.getElementById('gameArea');
+  const towerWrapper = document.getElementById('towerWrapper');
+  const cityscape = document.getElementById('cityscape');
+  const skylineEl = document.getElementById('skyline');
+  const cloudsEl = document.getElementById('clouds');
+  const stackEl = document.getElementById('stack');
+  const activeBlockEl = document.getElementById('activeBlock');
+  const cableEl = document.getElementById('cable');
+  const hookEl = document.getElementById('hook');
+  const scoreValueEl = document.getElementById('scoreValue');
+  const bestEl = document.getElementById('best');
+  const gameOverEl = document.getElementById('gameOverScreen');
+  const finalScoreEl = document.getElementById('finalScore');
+  const restartBtn = document.getElementById('restartBtn');
+  const hintEl = document.getElementById('hint');
+  const muteBtn = document.getElementById('muteBtn');
+  const guideBtn = document.getElementById('guideBtn');
+  const trophyBtn = document.getElementById('trophyBtn');
+  const comboPopupEl = document.getElementById('comboPopup');
+  const starsEl = document.getElementById('stars');
+  const toastEl = document.getElementById('toast');
+  const glitchLayerEl = document.getElementById('glitchLayer');
+  const guideLinesEl = document.getElementById('guideLines');
+  const achvPanelEl = document.getElementById('achievementsPanel');
+  const achvListEl = document.getElementById('achvList');
+  const closeAchvBtn = document.getElementById('closeAchvBtn');
+  const debugBtn = document.getElementById('debugBtn');
+  const debugPanelEl = document.getElementById('debugPanel');
+  const closeDebugBtn = document.getElementById('closeDebugBtn');
+  const fullPerfectToggle = document.getElementById('fullPerfectToggle');
+  const ignoreStackingToggle = document.getElementById('ignoreStackingToggle');
+  const toleranceSlider = document.getElementById('toleranceSlider');
+  const toleranceValueEl = document.getElementById('toleranceValue');
+  const freqSlider = document.getElementById('freqSlider');
+  const freqValueEl = document.getElementById('freqValue');
+  const effectsBarEl = document.getElementById('effectsBar');
+  const milestoneEl = document.getElementById('milestonePopup');
+  const milestoneFlashEl = document.getElementById('milestoneFlash');
+  const dialogueOverlayEl = document.getElementById('dialogueOverlay');
+  const dialogueTextEl = document.getElementById('dialogueText');
+  const dialogueSpeakerEl = document.getElementById('dialogueSpeaker');
+  const dialogueContinueBtn = document.getElementById('dialogueContinueBtn');
+
+  const BLOCK_HEIGHT = 28;
+  const SUSPEND_GAP = 5;
+  const DROP_SPEED = 24;
+  let PERFECT_TOLERANCE = 5;
+  const CAMERA_MARGIN = 4;
+  const COMBO_MAX_BONUS = 5;
+  let POWERUP_CHANCE = 0.18;
+  const POWERUP_MIN_ROW = 4;
+  const POWERUP_ICONS = { SLOW: '⏱', WIDE: '↔', MAGNET: '🧲', SHIELD: '🛡', UNBREAKABLE: '🧱' };
+  const POWERUP_LABELS = { SLOW: 'RALENTI ACTIVÉ', WIDE: 'BLOC ÉLARGI', MAGNET: 'AIMANT ACTIVÉ', SHIELD: 'BOUCLIER ACTIVÉ', UNBREAKABLE: 'INCASSABLE ACTIVÉ' };
+  const POWERUP_SHORT = { SLOW: 'RALENTI', WIDE: 'ÉLARGI', MAGNET: 'AIMANT', SHIELD: 'BOUCLIER', UNBREAKABLE: 'INCASSABLE' };
+  const MILESTONE_LABELS = { 1: 'BLOCS', 2: 'PALIER', 3: 'ASCENSION', 4: 'LÉGENDAIRE' };
+
+  let pendulumPhase = 0;
+  let pendulumSpeed = 0.045;
+  let MAX_SPEED = 0.09;
+  const MAX_ANGLE = 25;
+  let windOffset = 0;
+
+  let areaWidth, areaHeight;
+  let stack = [];
+  let current = null;
+  let state = 'MENU';
+  let score = 0;
+  let best = Number(localStorage.getItem('neonStackerBest') || 0);
+  let cameraY = 0;
+  let colorToggle = 0;
+  let combo = 0;
+  let blocksPlaced = 0;
+  let rafId = null;
+
+  // --- Référence au dernier bloc posé (pour assombrir le "support" d'une série) ---
+  let lastPlacedEl = null;
+
+  // --- Power-ups ---
+  let slowActive = false;
+  let slowCounter = 0;
+  let widePending = false;
+  let magnetPending = false;
+  let shieldActive = false;
+
+  // --- Debug (paramétrable via le panneau debug) ---
+  let fullPerfectMode = false;
+  let powerupEnabled = { SLOW: true, WIDE: true, MAGNET: true, SHIELD: true, UNBREAKABLE: true };
+  let ignoreStackingRule = false;
+
+  // --- Dialogue meta (paliers de combo) ---
+  const COMBO_EVENTS = [
+    { at: 10, mood: 'impressed',  speaker: 'LE SYSTÈME', modifier: null,
+      text: "10 blocs parfaits d'affilée... Je ne m'attendais pas à ça de ta part." },
+    { at: 12, mood: 'suspicious', speaker: 'LE SYSTÈME', modifier: null,
+      text: "12 ? C'est... statistiquement suspect. Tu es sûr que tu ne triches pas ?" },
+    { at: 15, mood: 'challenge',  speaker: 'LE SYSTÈME', modifier: 'wind',
+      text: "Je ne peux pas laisser passer ça sans vérifier. Voyons comment tu gères un peu de vent." },
+    { at: 20, mood: 'challenge',  speaker: 'LE SYSTÈME', modifier: 'speed',
+      text: "Toujours là ? Très bien. Accélération du pendule engagée." },
+    { at: 25, mood: 'suspicious', speaker: 'LE SYSTÈME', modifier: 'tolerance',
+      text: "Impossible. Tu DOIS tricher. Réduction de la marge de précision." },
+    { at: 30, mood: 'legend',     speaker: 'LE SYSTÈME', modifier: null,
+      text: "... D'accord. Je me suis trompé. Respect, humain. Tu es une légende." }
+  ];
+  let comboEventsTriggered = new Set();
+  let pendingSpawnAfterDialogue = false;
+
+  // --- Guide de visée (activable) ---
+  let guidesEnabled = localStorage.getItem('neonStackerGuides') === '1';
+
+  // --- Statistiques persistantes / succès ---
+  const ACHIEVEMENTS = [
+    { id: 'first',    icon: '🚀', label: 'Premier Envol',      desc: 'Atteins 1 m',              check: s => s.score >= 1 },
+    { id: 'm10',      icon: '🪜', label: '10 Mètres',          desc: 'Atteins 10 m',              check: s => s.score >= 10 },
+    { id: 'm50',      icon: '🏙',  label: '50 Mètres',          desc: 'Atteins 50 m',              check: s => s.score >= 50 },
+    { id: 'm100',     icon: '🌌', label: '100 Mètres',         desc: 'Atteins 100 m',             check: s => s.score >= 100 },
+    { id: 'combo5',   icon: '⚡', label: 'Enchaîneur',         desc: 'Réalise un combo x5',       check: s => s.bestCombo >= 5 },
+    { id: 'combo10',  icon: '🎯', label: 'Le Système Doute',   desc: 'Réalise un combo x10',      check: s => s.bestCombo >= 10 },
+    { id: 'legend',   icon: '👑', label: 'Légende',            desc: 'Réalise un combo x30',      check: s => s.bestCombo >= 30 },
+    { id: 'powerup5', icon: '🧲', label: 'Collectionneur',     desc: 'Utilise 5 power-ups',       check: s => s.powerupsUsed >= 5 }
+  ];
+
+  function loadStats(){
+    try{
+      const raw = localStorage.getItem('neonStackerStats');
+      if(raw) return Object.assign({ bestCombo: 0, powerupsUsed: 0, unlocked: [], score: 0 }, JSON.parse(raw));
+    }catch(err){ /* ignore corrupted storage */ }
+    return { bestCombo: 0, powerupsUsed: 0, unlocked: [], score: 0 };
+  }
+  function saveStats(){ localStorage.setItem('neonStackerStats', JSON.stringify(stats)); }
+  let stats = loadStats();
+
+  bestEl.textContent = best + ' m';
+
+  /* =========================================================
+     SON (Web Audio API - synthèse, aucune dépendance externe)
+     ========================================================= */
+  let audioCtx = null;
+  let muted = localStorage.getItem('neonStackerMuted') === '1';
+  muteBtn.textContent = muted ? '✕' : '♪';
+  muteBtn.classList.toggle('muted', muted);
+
+  function ensureAudio(){
+    if(!audioCtx){
+      try{ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+      catch(err){ audioCtx = null; }
+    }
+    if(audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume(); }
+  }
+
+  function beep(freq, duration, type, gainValue, delay){
+    if(muted || !audioCtx) return;
+    const t0 = audioCtx.currentTime + (delay || 0);
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, t0);
+    gain.gain.setValueAtTime(gainValue || 0.15, t0);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t0);
+    osc.stop(t0 + duration + 0.02);
+  }
+
+  function sfxCut(){ beep(880, 0.08, 'square', 0.12); }
+  function sfxImpact(){ beep(120, 0.12, 'sine', 0.2); }
+  function sfxPerfect(){ beep(1200, 0.1, 'triangle', 0.18); beep(1600, 0.12, 'triangle', 0.14, 0.06); }
+  function sfxCombo(){ beep(1000, 0.08, 'triangle', 0.15); beep(1400, 0.1, 'triangle', 0.12, 0.05); beep(1800, 0.12, 'triangle', 0.1, 0.1); }
+  function sfxCrash(){ beep(90, 0.4, 'sawtooth', 0.25); beep(50, 0.5, 'sawtooth', 0.2, 0.05); }
+  function sfxMilestone(tier){
+    if(tier === 1){ beep(700, 0.09, 'triangle', 0.15); }
+    else if(tier === 2){ beep(700, 0.08, 'triangle', 0.15); beep(1000, 0.12, 'triangle', 0.16, 0.07); }
+    else if(tier === 3){ beep(700, 0.08, 'triangle', 0.15); beep(1000, 0.1, 'triangle', 0.16, 0.07); beep(1300, 0.14, 'triangle', 0.16, 0.14); }
+    else { beep(600, 0.1, 'square', 0.14); beep(900, 0.1, 'square', 0.14, 0.08); beep(1200, 0.1, 'square', 0.14, 0.16); beep(1600, 0.25, 'triangle', 0.18, 0.24); }
+  }
+  function sfxDialogueBlip(){ beep(300 + Math.random() * 200, 0.03, 'square', 0.06); }
+
+  function vibrate(pattern){ if(navigator.vibrate) navigator.vibrate(pattern); }
+
+  muteBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    ensureAudio();
+    muted = !muted;
+    localStorage.setItem('neonStackerMuted', muted ? '1' : '0');
+    muteBtn.textContent = muted ? '✕' : '♪';
+    muteBtn.classList.toggle('muted', muted);
+  });
+
+  /* =========================================================
+     TOASTS (file d'attente pour succès / checkpoints / power-ups)
+     ========================================================= */
+  let toastQueue = [];
+  let toastBusy = false;
+  function queueToast(text, cls){
+    toastQueue.push({ text, cls });
+    processToastQueue();
+  }
+  function processToastQueue(){
+    if(toastBusy || toastQueue.length === 0) return;
+    toastBusy = true;
+    const { text, cls } = toastQueue.shift();
+    toastEl.textContent = text;
+    toastEl.className = 'toast-show' + (cls ? (' ' + cls) : '');
+    setTimeout(() => {
+      toastEl.className = '';
+      toastBusy = false;
+      processToastQueue();
+    }, 1300);
+  }
+
+  /* =========================================================
+     SUCCES / BADGES
+     ========================================================= */
+  function checkAchievements(){
+    let unlockedSomething = false;
+    ACHIEVEMENTS.forEach(a => {
+      if(!stats.unlocked.includes(a.id) && a.check(stats)){
+        stats.unlocked.push(a.id);
+        queueToast('🏆 ' + a.label, 'toast-achv');
+        sfxCombo();
+        unlockedSomething = true;
+      }
+    });
+    if(unlockedSomething) saveStats();
+  }
+
+  function renderAchievementsPanel(){
+    achvListEl.innerHTML = '';
+    ACHIEVEMENTS.forEach(a => {
+      const unlocked = stats.unlocked.includes(a.id);
+      const row = document.createElement('div');
+      row.className = 'achv-item' + (unlocked ? ' unlocked' : '');
+      row.innerHTML = `<div class="achv-icon">${unlocked ? a.icon : '🔒'}</div>
+        <div class="achv-text"><div class="achv-label">${a.label}</div><div class="achv-desc">${a.desc}</div></div>`;
+      achvListEl.appendChild(row);
+    });
+  }
+
+  trophyBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    renderAchievementsPanel();
+    achvPanelEl.classList.add('visible');
+  });
+  closeAchvBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    achvPanelEl.classList.remove('visible');
+  });
+
+  /* =========================================================
+     PANNEAU DEBUG (tolérance, fréquence des bonus, activation, full perfect)
+     ========================================================= */
+  debugBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    debugPanelEl.classList.add('visible');
+  });
+  closeDebugBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    debugPanelEl.classList.remove('visible');
+  });
+  fullPerfectToggle.addEventListener('change', () => {
+    fullPerfectMode = fullPerfectToggle.checked;
+  });
+  ignoreStackingToggle.addEventListener('change', () => {
+    ignoreStackingRule = ignoreStackingToggle.checked;
+  });
+  toleranceSlider.addEventListener('input', () => {
+    PERFECT_TOLERANCE = Number(toleranceSlider.value);
+    toleranceValueEl.textContent = PERFECT_TOLERANCE + 'px';
+  });
+  freqSlider.addEventListener('input', () => {
+    POWERUP_CHANCE = Number(freqSlider.value) / 100;
+    freqValueEl.textContent = freqSlider.value + '%';
+  });
+  ['SLOW', 'WIDE', 'MAGNET', 'SHIELD', 'UNBREAKABLE'].forEach(type => {
+    const cb = document.getElementById('toggle' + type);
+    if(cb){
+      cb.addEventListener('change', () => { powerupEnabled[type] = cb.checked; });
+    }
+  });
+
+  /* =========================================================
+     GUIDE DE VISEE (pointillé, activable / désactivable)
+     ========================================================= */
+  guideBtn.classList.toggle('off', !guidesEnabled);
+  guideLinesEl.classList.toggle('visible', guidesEnabled);
+  guideBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    guidesEnabled = !guidesEnabled;
+    localStorage.setItem('neonStackerGuides', guidesEnabled ? '1' : '0');
+    guideBtn.classList.toggle('off', !guidesEnabled);
+    guideLinesEl.classList.toggle('visible', guidesEnabled);
+    updateGuideLines();
+  });
+
+  function updateGuideLines(){
+    if(!guidesEnabled || !stack.length) return;
+    const last = stack[stack.length - 1];
+    guideLinesEl.innerHTML = '';
+    [last.left, last.left + last.width].forEach(x => {
+      const line = document.createElement('div');
+      line.className = 'guide-line';
+      line.style.left = x + 'px';
+      guideLinesEl.appendChild(line);
+    });
+  }
+
+  /* =========================================================
+     GLITCH CHROMATIQUE (checkpoints / sauvetages)
+     ========================================================= */
+  function triggerGlitch(){
+    glitchLayerEl.classList.remove('glitch-active');
+    void glitchLayerEl.offsetWidth;
+    glitchLayerEl.classList.add('glitch-active');
+  }
+
+  /* =========================================================
+     BARRE DES EFFETS ACTIFS (durée des power-ups en cours)
+     ========================================================= */
+  function renderEffectsBar(){
+    const chips = [];
+    if(slowActive) chips.push(`⏱ RALENTI · ${slowCounter} bloc${slowCounter > 1 ? 's' : ''} restant${slowCounter > 1 ? 's' : ''}`);
+    if(widePending) chips.push('↔ ÉLARGI · prochain bloc');
+    if(magnetPending) chips.push('🧲 AIMANT · prochain bloc');
+    if(shieldActive) chips.push('🛡 BOUCLIER · actif jusqu\'à utilisation');
+
+    if(chips.length){
+      effectsBarEl.innerHTML = chips.map(c => `<span class="effect-chip">${c}</span>`).join('');
+      effectsBarEl.style.display = 'flex';
+    } else {
+      effectsBarEl.style.display = 'none';
+    }
+  }
+
+  /* =========================================================
+     NUAGES (apparaissent avec l'altitude puis s'estompent au-dessus)
+     ========================================================= */
+  function createClouds(){
+    const count = 9;
+    for(let i = 0; i < count; i++){
+      const c = document.createElement('div');
+      c.className = 'cloud';
+      const w = 30 + Math.random() * 50;
+      const h = w * 0.4;
+      c.style.width = w + 'px';
+      c.style.height = h + 'px';
+      c.style.left = (Math.random() * 100) + '%';
+      c.style.top = (10 + Math.random() * 70) + '%';
+      c.style.boxShadow = `${w * 0.5}px ${h * 0.15}px 0 -${h * 0.25}px #fff, ${w}px 0 0 -${h * 0.3}px #fff, -${w * 0.35}px ${h * 0.2}px 0 -${h * 0.25}px #fff`;
+      const dur = 14 + Math.random() * 14;
+      c.style.animationDuration = dur + 's';
+      c.style.animationDelay = (-Math.random() * dur) + 's';
+      cloudsEl.appendChild(c);
+    }
+  }
+
+  function updateClouds(){
+    let opacity;
+    if(score < 8) opacity = 0;
+    else if(score < 25) opacity = (score - 8) / 17;
+    else if(score < 65) opacity = 1;
+    else if(score < 100) opacity = 1 - (score - 65) / 35;
+    else opacity = 0;
+    cloudsEl.style.opacity = Math.max(0, Math.min(1, opacity)).toFixed(2);
+    cloudsEl.style.transform = `translateY(${score * 4}px)`;
+  }
+
+  /* =========================================================
+     PALIERS DE BLOCS EMPILÉS (célébration graduée 5 / 10 / 25 / 50)
+     ========================================================= */
+  function celebrateMilestone(count){
+    let tier = 0;
+    if(count % 50 === 0) tier = 4;
+    else if(count % 25 === 0) tier = 3;
+    else if(count % 10 === 0) tier = 2;
+    else if(count % 5 === 0) tier = 1;
+    if(tier === 0) return;
+
+    milestoneEl.innerHTML = `<span class="num">${count}</span><span class="sub">${MILESTONE_LABELS[tier]}</span>`;
+
+    // Optimisation perf : plutôt que de forcer un reflow séparé pour CHAQUE
+    // animation à redémarrer (popup, flash, secousse, glitch — jusqu'à 4
+    // `void el.offsetWidth` distincts), on retire toutes les classes d'abord,
+    // puis on force UN SEUL reflow partagé, avant de toutes les rajouter.
+    // Cela évite les micro-lags quand un palier se superpose à d'autres
+    // animations (glitch + secousse notamment), sans changer le rendu final.
+    milestoneEl.className = 'tier-' + tier;
+    milestoneFlashEl.className = 'flash-' + tier;
+    const doShakeAndGlitch = tier >= 2;
+    if(doShakeAndGlitch){
+      gameArea.classList.remove('shake');
+      glitchLayerEl.classList.remove('glitch-active');
+    }
+
+    void gameArea.offsetWidth; // reflow unique, partagé par tous les redémarrages ci-dessous
+
+    milestoneEl.classList.add('show');
+    milestoneFlashEl.classList.add('flash-active');
+    if(doShakeAndGlitch){
+      gameArea.classList.add('shake');
+      glitchLayerEl.classList.add('glitch-active');
+    }
+
+    sfxMilestone(tier);
+    vibrate(tier === 1 ? [20, 20] : tier === 2 ? [20, 30, 20] : tier === 3 ? [25, 40, 25, 40] : [30, 50, 30, 50, 30, 50]);
+
+    // Pluie d'étincelles sur toute la largeur, proportionnelle à l'importance du palier
+    const burstCount = tier === 1 ? 2 : tier === 2 ? 4 : tier === 3 ? 6 : 9;
+    const sparkColors = ['#00f3ff', '#ff00ff', 'gold', '#ffffff'];
+    for(let i = 0; i < burstCount; i++){
+      setTimeout(() => {
+        spawnSparks(
+          Math.random() * areaWidth,
+          areaHeight * (0.25 + Math.random() * 0.45),
+          sparkColors[i % sparkColors.length],
+          tier >= 3 ? 16 : 11
+        );
+      }, i * 70);
+    }
+  }
+
+  /* =========================================================
+     DIALOGUE META (le jeu "parle" au joueur après certains combos)
+     ========================================================= */
+  let dialogueTypeTimer = null;
+  function showDialogue(event){
+    cancelAnimationFrame(rafId);
+    state = 'DIALOGUE';
+    pendingSpawnAfterDialogue = true;
+
+    dialogueSpeakerEl.textContent = event.speaker;
+    dialogueSpeakerEl.className = 'mood-' + event.mood;
+    dialogueContinueBtn.classList.remove('ready');
+    dialogueContinueBtn._pendingEvent = event;
+    dialogueOverlayEl.classList.remove('glitch-in');
+    void dialogueOverlayEl.offsetWidth;
+    dialogueOverlayEl.classList.add('visible', 'glitch-in');
+    triggerGlitch();
+
+    // Effet machine à écrire
+    dialogueTextEl.innerHTML = '<span class="cursor">▌</span>';
+    let i = 0;
+    clearInterval(dialogueTypeTimer);
+    dialogueTypeTimer = setInterval(() => {
+      i++;
+      dialogueTextEl.innerHTML = event.text.slice(0, i) + '<span class="cursor">▌</span>';
+      if(i % 2 === 0) sfxDialogueBlip();
+      if(i >= event.text.length){
+        clearInterval(dialogueTypeTimer);
+        dialogueContinueBtn.classList.add('ready');
+      }
+    }, 22);
+  }
+
+  function dismissDialogue(pendingEvent){
+    clearInterval(dialogueTypeTimer);
+    dialogueOverlayEl.classList.remove('visible');
+
+    if(pendingEvent && pendingEvent.modifier){
+      if(pendingEvent.modifier === 'wind'){
+        windOffset = (Math.random() < 0.5 ? -1 : 1) * 6;
+        queueToast('💨 VENT ACTIVÉ', 'toast-achv');
+      } else if(pendingEvent.modifier === 'speed'){
+        MAX_SPEED = Math.min(0.14, MAX_SPEED + 0.02);
+        pendulumSpeed = Math.min(MAX_SPEED, pendulumSpeed + 0.015);
+        queueToast('⚡ VITESSE AUGMENTÉE', 'toast-achv');
+      } else if(pendingEvent.modifier === 'tolerance'){
+        PERFECT_TOLERANCE = Math.max(2, PERFECT_TOLERANCE - 2);
+        queueToast('🎯 PRÉCISION RÉDUITE', 'toast-achv');
+      }
+    }
+
+    pendingSpawnAfterDialogue = false;
+    if(state !== 'GAMEOVER'){
+      spawnBlock();
+      rafId = requestAnimationFrame(loop);
+    }
+  }
+
+  dialogueContinueBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if(!dialogueContinueBtn.classList.contains('ready')) return;
+    dismissDialogue(dialogueContinueBtn._pendingEvent);
+  });
+
+  /* =========================================================
+     ETOILES D'AMBIANCE (créées une seule fois)
+     ========================================================= */
+  function createStars(count){
+    for(let i = 0; i < count; i++){
+      const s = document.createElement('div');
+      s.className = 'star';
+      s.style.left = (Math.random() * 100) + '%';
+      const dur = 6 + Math.random() * 10;
+      s.style.animationDuration = dur + 's';
+      s.style.animationDelay = (-Math.random() * dur) + 's';
+      s.style.opacity = (0.3 + Math.random() * 0.6).toFixed(2);
+      starsEl.appendChild(s);
+    }
+  }
+  createStars(35);
+
+  /* =========================================================
+     SILHOUETTE DE VILLE (parallaxe lente, générée une fois)
+     ========================================================= */
+  function createSkyline(){
+    const count = 14;
+    let x = -10;
+    for(let i = 0; i < count; i++){
+      const w = 18 + Math.random() * 30;
+      const h = 30 + Math.random() * 140;
+      const b = document.createElement('div');
+      b.className = 'building';
+      b.style.left = x + 'px';
+      b.style.width = w + 'px';
+      b.style.height = h + 'px';
+      skylineEl.appendChild(b);
+
+      // quelques fenêtres allumées
+      const winCount = Math.floor(h / 20);
+      for(let j = 0; j < winCount; j++){
+        if(Math.random() > 0.5) continue;
+        const win = document.createElement('div');
+        win.className = 'building win';
+        win.style.left = (x + 4 + Math.random() * (w - 8)) + 'px';
+        win.style.bottom = (6 + j * 18) + 'px';
+        skylineEl.appendChild(win);
+      }
+      x += w + (4 + Math.random() * 10);
+    }
+  }
+  createSkyline();
+  createClouds();
+
+  /* =========================================================
+     CIEL DYNAMIQUE (la couleur change avec l'altitude)
+     ========================================================= */
+  function updateSky(){
+    const t = Math.min(1, score / 150); // 0 = surface, 1 = très haute altitude
+    const topColor = `hsl(${260 - t * 90}, 80%, ${4 + t * 5}%)`;
+    const bottomColor = `hsl(${305 - t * 150}, 70%, ${8 + t * 10}%)`;
+    gameArea.style.setProperty('--sky-top', topColor);
+    gameArea.style.setProperty('--sky-bottom', bottomColor);
+  }
+
+  function nextColorClass(){
+    colorToggle = (colorToggle + 1) % 2;
+    return colorToggle === 0 ? 'c-cyan' : 'c-magenta';
+  }
+
+  function createBlockEl(cls){
+    const el = document.createElement('div');
+    el.className = 'block ' + cls;
+    return el;
+  }
+
+  function createDebris(left, width, row, colorClass, dir) {
+    const debris = createBlockEl(colorClass);
+    debris.style.left = left + 'px';
+    debris.style.width = width + 'px';
+    debris.style.height = BLOCK_HEIGHT + 'px';
+    debris.style.bottom = (row * BLOCK_HEIGHT) + 'px';
+    debris.classList.add('debris');
+
+    debris.style.setProperty('--fall-dir', (dir * 25) + 'deg');
+    debris.style.setProperty('--fall-x', (dir * 40) + 'px');
+    towerWrapper.appendChild(debris);
+
+    setTimeout(() => { if (debris.parentNode) debris.parentNode.removeChild(debris); }, 1200);
+  }
+
+  function spawnSparks(x, y, colorHex, count){
+    for(let i = 0; i < count; i++){
+      const s = document.createElement('div');
+      s.className = 'spark';
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 18 + Math.random() * 34;
+      s.style.setProperty('--sx', (Math.cos(angle) * dist) + 'px');
+      s.style.setProperty('--sy', (Math.sin(angle) * dist) + 'px');
+      s.style.left = x + 'px';
+      s.style.bottom = y + 'px';
+      s.style.background = colorHex;
+      s.style.boxShadow = `0 0 6px ${colorHex}`;
+      towerWrapper.appendChild(s);
+      setTimeout(() => { if (s.parentNode) s.parentNode.removeChild(s); }, 550);
+    }
+  }
+
+  function showCombo(n){
+    comboPopupEl.textContent = 'PERFECT x' + n;
+    comboPopupEl.classList.remove('pop');
+    void comboPopupEl.offsetWidth; // relance l'animation
+    comboPopupEl.classList.add('pop');
+  }
+
+  /* =========================================================
+     INITIALISATION / RESET
+     ========================================================= */
+  function initGame(){
+    areaWidth = gameArea.clientWidth;
+    areaHeight = gameArea.clientHeight;
+
+    stack = []; score = 0; cameraY = 0; colorToggle = 0; combo = 0; blocksPlaced = 0;
+    pendulumPhase = 0; pendulumSpeed = 0.045;
+    MAX_SPEED = 0.09; PERFECT_TOLERANCE = 5; windOffset = 0;
+    slowActive = false; slowCounter = 0; widePending = false; magnetPending = false; shieldActive = false;
+    lastPlacedEl = null;
+    comboEventsTriggered = new Set();
+    pendingSpawnAfterDialogue = false;
+    stats.score = 0;
+
+    towerWrapper.style.transform = 'translateY(0px)';
+    cityscape.style.transform = 'translateY(0px)';
+    skylineEl.style.transform = 'translateY(0px)';
+    cloudsEl.style.transform = 'translateY(0px)';
+    cloudsEl.style.opacity = '0';
+    stackEl.innerHTML = '';
+    // Nettoyage des débris / étincelles restants d'une partie précédente
+    towerWrapper.querySelectorAll('.debris, .spark').forEach(n => n.remove());
+    comboPopupEl.classList.remove('pop');
+    milestoneEl.classList.remove('show');
+    milestoneFlashEl.classList.remove('flash-active');
+    dialogueOverlayEl.classList.remove('visible');
+    effectsBarEl.style.display = 'none';
+
+    updateScore();
+    updateSky();
+    gameOverEl.classList.remove('visible');
+    hintEl.classList.remove('hidden');
+    activeBlockEl.style.display = 'block';
+    cableEl.style.opacity = '0.6';
+
+    const baseWidth = areaWidth * 0.6;
+    const baseLeft = (areaWidth - baseWidth) / 2;
+    stack.push({ left: baseLeft, width: baseWidth });
+
+    const baseEl = createBlockEl('c-cyan');
+    baseEl.style.left = baseLeft + 'px';
+    baseEl.style.width = baseWidth + 'px';
+    baseEl.style.height = BLOCK_HEIGHT + 'px';
+    baseEl.style.bottom = '0px';
+    stackEl.appendChild(baseEl);
+    lastPlacedEl = baseEl;
+
+    spawnBlock();
+    state = 'MOVING';
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function spawnBlock(){
+    const last = stack[stack.length - 1];
+    const row = stack.length;
+
+    // Un nouveau power-up ne peut apparaître que si aucun effet n'est déjà
+    // actif ou en attente (pas de cumul de bonus) — capturé AVANT de
+    // consommer widePending, sinon le bloc élargi pourrait lui-même
+    // recevoir un second bonus simultané.
+    const anyEffectActive = !ignoreStackingRule && (slowActive || widePending || magnetPending || shieldActive);
+
+    let width = last.width;
+    if(widePending){
+      width = Math.min(areaWidth * 0.92, last.width * 1.4);
+      widePending = false;
+    }
+
+    const enabledTypes = Object.keys(POWERUP_ICONS).filter(k => powerupEnabled[k]);
+    const isPowerRow = !anyEffectActive && enabledTypes.length > 0 && row >= POWERUP_MIN_ROW && Math.random() < POWERUP_CHANCE;
+    const powerType = isPowerRow ? enabledTypes[Math.floor(Math.random() * enabledTypes.length)] : null;
+
+    current = {
+      width: width,
+      row: row,
+      angle: 0,
+      targetBottom: row * BLOCK_HEIGHT,
+      powerType: powerType
+    };
+
+    const colorClass = colorToggle === 0 ? '' : 'magenta';
+    activeBlockEl.className = colorClass;
+    activeBlockEl.innerHTML = '';
+    if(powerType){
+      activeBlockEl.classList.add('powerup');
+      const label = document.createElement('div');
+      label.className = 'powerup-label';
+      label.textContent = POWERUP_SHORT[powerType];
+      activeBlockEl.appendChild(label);
+    }
+    cableEl.className = colorClass === 'magenta' ? 'c-magenta' : '';
+    hookEl.className = colorClass === 'magenta' ? 'c-magenta' : '';
+
+    cableEl.style.opacity = '0.6';
+    state = 'MOVING';
+    updateGuideLines();
+  }
+
+  /* =========================================================
+     BOUCLE PRINCIPALE
+     ========================================================= */
+  function loop(){
+    if(state === 'GAMEOVER' || state === 'DIALOGUE') return;
+
+    if (state === 'MOVING') {
+      const effectiveSpeed = slowActive ? pendulumSpeed * 0.55 : pendulumSpeed;
+      pendulumPhase += effectiveSpeed;
+
+      current.angle = MAX_ANGLE * Math.sin(pendulumPhase) + windOffset;
+      const angleRad = current.angle * Math.PI / 180;
+
+      const suspendedBottom = (current.row + SUSPEND_GAP) * BLOCK_HEIGHT;
+      const screenBottom = suspendedBottom - cameraY;
+      const ropeLength = Math.max(0, areaHeight - screenBottom);
+
+      const pivotX = areaWidth / 2;
+      const blockScreenX = pivotX + ropeLength * Math.sin(angleRad);
+      const blockScreenY = ropeLength * Math.cos(angleRad);
+
+      current.left = blockScreenX - (current.width / 2);
+      // Le câble doit s'accrocher au HAUT du bloc suspendu (pas à son bas) :
+      // sans ce décalage d'une hauteur de bloc, le câble semblait s'arrêter
+      // au bas du bloc au lieu de son sommet, créant une illusion de décalage.
+      current.bottom = (areaHeight - blockScreenY) + cameraY - BLOCK_HEIGHT;
+
+      /*
+       * CORRECTION : Inversion du signe de la rotation CSS
+       * pour correspondre aux mathématiques de l'axe X
+       */
+      cableEl.style.height = ropeLength + 'px';
+      cableEl.style.transform = `translateX(-50%) rotate(${-current.angle}deg)`;
+
+    }
+    else if (state === 'DROPPING') {
+      current.bottom -= DROP_SPEED;
+
+      current.angle *= 0.75;
+      if (Math.abs(current.angle) < 0.5) current.angle = 0;
+
+      if (current.bottom <= current.targetBottom) {
+        current.bottom = current.targetBottom;
+        current.angle = 0;
+        processImpact();
+      }
+    }
+
+    // Si l'impact vient de déclencher un Game Over ou un dialogue, on arrête ici
+    if(state === 'GAMEOVER' || state === 'DIALOGUE') return;
+
+    activeBlockEl.style.left = current.left + 'px';
+    activeBlockEl.style.width = current.width + 'px';
+    activeBlockEl.style.height = BLOCK_HEIGHT + 'px';
+    activeBlockEl.style.bottom = current.bottom + 'px';
+    /* Le bloc reste TOUJOURS bien horizontal (pas de rotation) : sa silhouette
+       visible doit correspondre exactement à sa hitbox réelle (un rectangle
+       plat), sinon il paraît "décalé" par rapport au câble qui, lui, tourne. */
+    activeBlockEl.style.transform = 'none';
+
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function processImpact(){
+    const last = stack[stack.length - 1];
+    const currentColorClass = colorToggle === 0 ? 'c-cyan' : 'c-magenta';
+    const colorHex = colorToggle === 0 ? '#00f3ff' : '#ff00ff';
+    let isPerfect = false;
+    let snapped = false;
+
+    // Mode debug "Full Perfect" : force un atterrissage parfait à chaque fois
+    if(fullPerfectMode){ current.left = last.left; }
+
+    // L'aimant élargit la fenêtre de tolérance MAIS ne doit jamais téléporter
+    // visuellement le bloc loin de sa position réelle de chute (sinon il semble
+    // "décalé" par rapport au câble). On ne "snap" la position que si l'écart
+    // est déjà proche de la tolérance normale ; au-delà, l'aimant valide le combo
+    // (isPerfect) sans forcer la position, et la partie qui dépasse est
+    // découpée normalement (avec débris) comme un atterrissage classique.
+    const diff = Math.abs(current.left - last.left);
+    const magnetTolerance = PERFECT_TOLERANCE * 5;
+
+    if(magnetPending){
+      if(diff <= magnetTolerance){
+        isPerfect = true;
+        if(diff <= PERFECT_TOLERANCE){ current.left = last.left; snapped = true; }
+      }
+      magnetPending = false; // l'aimant est consommé sur ce landing, quel qu'en soit le résultat
+    } else if(diff <= PERFECT_TOLERANCE){
+      current.left = last.left;
+      isPerfect = true;
+      snapped = true;
+    }
+
+    const overlapLeft = Math.max(current.left, last.left);
+    const overlapRight = Math.min(current.left + current.width, last.left + last.width);
+    let overlapWidthCalc = overlapRight - overlapLeft;
+
+    // "Élargi parfait" : si le bloc (plus large que son support) dépasse à la
+    // fois à gauche ET à droite, le support est entièrement couvert -> on
+    // compte ça comme un Perfect et on prolonge la série en cours, même si
+    // les deux bords qui dépassent se détachent en débris.
+    const overhangsBothSides = overlapWidthCalc > 0
+      && current.left <= last.left + 0.5
+      && (current.left + current.width) >= (last.left + last.width) - 0.5;
+    if(overhangsBothSides){ isPerfect = true; }
+
+    let finalOverlapLeft = overlapLeft;
+    let finalOverlapWidth = overlapWidthCalc;
+    let savedByShield = false;
+
+    // Le bloc rate complètement la pile -> chute, sauf si un bouclier est actif
+    if(overlapWidthCalc <= 0){
+      if(shieldActive){
+        shieldActive = false;
+        current.left = last.left;
+        current.width = last.width;
+        finalOverlapLeft = last.left;
+        finalOverlapWidth = last.width;
+        isPerfect = false;
+        savedByShield = true;
+        queueToast('🛡 BOUCLIER UTILISÉ !', 'toast-achv');
+        triggerGlitch();
+        vibrate([30, 40, 30]);
+      } else {
+        createDebris(current.left, current.width, current.row, currentColorClass, current.left < last.left ? -1 : 1);
+        activeBlockEl.style.display = 'none';
+        state = 'GAMEOVER';
+        combo = 0;
+        sfxCrash();
+        vibrate(200);
+        setTimeout(gameOver, 500);
+        return;
+      }
+    }
+
+    // Bonus Incassable : s'applique à SON PROPRE atterrissage (pas au bloc
+    // suivant) — dès qu'il touche le support, les extrémités qui dépassent
+    // ne sont pas découpées, le bloc garde toute sa largeur d'origine.
+    if(!savedByShield && current.powerType === 'UNBREAKABLE' && overlapWidthCalc > 0){
+      finalOverlapLeft = current.left;
+      finalOverlapWidth = current.width;
+      triggerGlitch();
+    }
+
+    if (!savedByShield && !snapped && finalOverlapWidth < current.width) {
+      if (current.left < last.left) createDebris(current.left, last.left - current.left, current.row, currentColorClass, -1);
+      if (current.left + current.width > last.left + last.width) createDebris(last.left + last.width, (current.left + current.width) - (last.left + last.width), current.row, currentColorClass, 1);
+    }
+
+    stack.push({ left: finalOverlapLeft, width: finalOverlapWidth });
+    blocksPlaced++;
+
+    const el = createBlockEl(nextColorClass());
+    el.style.left = finalOverlapLeft + 'px';
+    el.style.width = finalOverlapWidth + 'px';
+    el.style.height = BLOCK_HEIGHT + 'px';
+    el.style.bottom = current.targetBottom + 'px';
+    el.classList.add('impact');
+
+    let bonus = 0;
+    let triggeredEvent = null;
+
+    // A chaque Perfect : le bloc qui vient de tomber passe en doré, et si
+    // c'est le DEBUT d'une nouvelle série, le support (bloc déjà posé
+    // en dessous) est assombri pour bien marquer l'origine de la série.
+    // La notification "PERFECT xN" s'affiche dès le tout premier (x1).
+    if (isPerfect) {
+      const flash = document.createElement('div');
+      flash.className = 'perfect-flash';
+      el.appendChild(flash);
+
+      const isStreakStart = (combo === 0);
+      combo++;
+      stats.bestCombo = Math.max(stats.bestCombo || 0, combo);
+
+      el.classList.add('combo-gold');
+      if(isStreakStart && lastPlacedEl){
+        lastPlacedEl.classList.add('perfect-origin');
+      }
+
+      showCombo(combo);
+
+      if(combo >= 2){
+        bonus = Math.min(combo - 1, COMBO_MAX_BONUS);
+        sfxCombo();
+        vibrate([10, 20, 10]);
+
+        // Le jeu "parle" au joueur à certains paliers de combo
+        const event = COMBO_EVENTS.find(ev => ev.at === combo && !comboEventsTriggered.has(ev.at));
+        if(event){ comboEventsTriggered.add(event.at); triggeredEvent = event; }
+      } else {
+        sfxPerfect();
+        vibrate(15);
+      }
+    } else if(!savedByShield) {
+      combo = 0;
+      sfxImpact();
+      vibrate(10);
+    } else {
+      combo = 0;
+      sfxImpact();
+    }
+
+    // Récupération d'un power-up : applique son effet au(x) bloc(s) suivant(s)
+    if(current.powerType){
+      stats.powerupsUsed = (stats.powerupsUsed || 0) + 1;
+      queueToast(POWERUP_ICONS[current.powerType] + ' ' + POWERUP_LABELS[current.powerType], 'toast-achv');
+      sfxCombo();
+      if(current.powerType === 'SLOW'){ slowActive = true; slowCounter = 6; }
+      else if(current.powerType === 'WIDE'){ widePending = true; }
+      else if(current.powerType === 'MAGNET'){ magnetPending = true; }
+      else if(current.powerType === 'SHIELD'){ shieldActive = true; }
+    }
+
+    if(slowActive){
+      slowCounter--;
+      if(slowCounter <= 0){ slowActive = false; }
+    }
+    renderEffectsBar();
+
+    spawnSparks(finalOverlapLeft + finalOverlapWidth / 2, current.targetBottom + BLOCK_HEIGHT / 2, isPerfect ? '#ffffff' : colorHex, isPerfect ? 14 : 7);
+
+    stackEl.appendChild(el);
+    lastPlacedEl = el;
+
+    gameArea.classList.remove('shake');
+    void gameArea.offsetWidth;
+    gameArea.classList.add('shake');
+
+    score += 1 + bonus;
+    stats.score = score;
+    pendulumSpeed = Math.min(MAX_SPEED, pendulumSpeed + 0.002);
+    updateScore();
+    updateSky();
+    updateClouds();
+    checkAchievements();
+    celebrateMilestone(blocksPlaced);
+
+    cityscape.style.transform = `translateY(${score * 8}px)`;
+    skylineEl.style.transform = `translateY(${score * 3}px)`;
+
+    const visibleTop = ((stack.length + SUSPEND_GAP) * BLOCK_HEIGHT) - cameraY;
+    if(visibleTop > areaHeight - (BLOCK_HEIGHT * CAMERA_MARGIN)){
+      cameraY += BLOCK_HEIGHT;
+      towerWrapper.style.transform = `translateY(${cameraY}px)`;
+    }
+
+    // Si un palier de combo vient de se déclencher, le jeu marque une pause pour "parler"
+    if(triggeredEvent){
+      showDialogue(triggeredEvent);
+      return;
+    }
+
+    spawnBlock();
+  }
+
+  function triggerDrop(){
+    if (state === 'MOVING') {
+      hintEl.classList.add('hidden');
+      state = 'DROPPING';
+      cableEl.style.opacity = '0';
+      sfxCut();
+    }
+  }
+
+  function gameOver(){
+    cancelAnimationFrame(rafId);
+    if(score > best){
+      best = score;
+      localStorage.setItem('neonStackerBest', String(best));
+      bestEl.textContent = best + ' m';
+    }
+    saveStats();
+    finalScoreEl.textContent = 'Altitude atteinte : ' + score + ' m';
+    gameOverEl.classList.add('visible');
+  }
+
+  function updateScore(){ scoreValueEl.textContent = score + ' m'; }
+
+  /* =========================================================
+     ENTREES UTILISATEUR (tactile, souris, clavier)
+     ========================================================= */
+  let lastInputTime = 0;
+  function handleInput(e){
+    if(achvPanelEl.classList.contains('visible')) return;
+    if(debugPanelEl.classList.contains('visible')) return;
+    if(dialogueOverlayEl.classList.contains('visible')) return;
+    e.preventDefault();
+    const now = Date.now();
+    if(now - lastInputTime < 80) return;
+    lastInputTime = now;
+    ensureAudio();
+    if(state === 'GAMEOVER'){ return; }
+    triggerDrop();
+  }
+
+  gameArea.addEventListener('touchstart', handleInput, { passive: false });
+  gameArea.addEventListener('mousedown', handleInput);
+
+  window.addEventListener('keydown', (e) => {
+    if(e.code === 'Space' || e.code === 'Enter'){
+      if(achvPanelEl.classList.contains('visible')) return;
+      if(debugPanelEl.classList.contains('visible')) return;
+      if(dialogueOverlayEl.classList.contains('visible')){
+        e.preventDefault();
+        if(dialogueContinueBtn.classList.contains('ready')) dismissDialogue(dialogueContinueBtn._pendingEvent);
+        return;
+      }
+      e.preventDefault();
+      ensureAudio();
+      if(state === 'GAMEOVER'){ initGame(); }
+      else { triggerDrop(); }
+    }
+  });
+
+  restartBtn.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); ensureAudio(); initGame(); }, { passive: false });
+  restartBtn.addEventListener('click', e => { e.stopPropagation(); ensureAudio(); initGame(); });
+  document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+  document.addEventListener('gesturestart', e => e.preventDefault());
+
+  // Redimensionnement : on adapte la pile existante plutôt que de tout réinitialiser brutalement
+  window.addEventListener('resize', () => {
+    if(state === 'GAMEOVER' || state === 'MENU'){ initGame(); return; }
+
+    const newWidth = gameArea.clientWidth;
+    const newHeight = gameArea.clientHeight;
+    if(!newWidth || !areaWidth) return;
+
+    const scaleX = newWidth / areaWidth;
+    stack.forEach((b, idx) => {
+      b.left *= scaleX;
+      b.width *= scaleX;
+      const el = stackEl.children[idx];
+      if(el){ el.style.left = b.left + 'px'; el.style.width = b.width + 'px'; }
+    });
+    if(current){ current.width *= scaleX; }
+
+    areaWidth = newWidth;
+    areaHeight = newHeight;
+    updateGuideLines();
+  });
+
+  // Pause automatique quand l'onglet passe en arrière-plan
+  document.addEventListener('visibilitychange', () => {
+    if(document.hidden){
+      cancelAnimationFrame(rafId);
+    } else if(state !== 'GAMEOVER' && state !== 'MENU'){
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(loop);
+    }
+  });
+
+  initGame();
+
+})();
+</script>
+
+</body>
+</html>
