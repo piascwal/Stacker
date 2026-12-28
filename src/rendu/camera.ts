@@ -25,6 +25,7 @@ export class CameraJeu {
   private decalageX = 0;
   private decalageY = 0;
   private lacetFin = 0;
+  private tempsFin = 0;
 
   redimensionne(largeur: number, hauteur: number): void {
     this.largeur = largeur;
@@ -50,7 +51,9 @@ export class CameraJeu {
     this.tremblement = amorti(this.tremblement, 0, 6, dt);
     const fin = this.plan === 'fin';
     const menu = this.plan === 'menu';
-    this.lacetFin = fin ? this.lacetFin + dt * 0.12 : amorti(this.lacetFin, 0, 3, dt);
+    this.tempsFin = fin ? this.tempsFin + dt : 0;
+    const balade = Math.sin(this.tempsFin * 0.14) * 0.45;
+    this.lacetFin = amorti(this.lacetFin, balade, 3, dt);
     const lacetVise =
       LACET + this.lacetFin + Math.sin(this.temps * (menu ? 0.16 : 0.11)) * (menu ? 0.28 : 0.05);
     this.lacet = amorti(this.lacet, lacetVise, 2, dt);

@@ -77,7 +77,7 @@ export class Application {
     this.ecran = ecran;
     document.body.dataset['ecran'] = ecran;
     if (ecran === 'accueil')
-      this.accueil.affiche(this.sauvegarde.mode, this.sauvegarde.stats.records);
+      this.accueil.affiche(this.sauvegarde.mode, this.sauvegarde.stats.meilleurs);
     if (ecran === 'jeu') this.monde.camera.plan = 'jeu';
   }
 
@@ -103,7 +103,7 @@ export class Application {
     this.succesPartie = [];
     this.attenteFin = 0;
     this.monde.commence(this.partie);
-    this.scene.commence(this.partie, this.sauvegarde.stats.records[this.mode.id]);
+    this.scene.commence(this.partie, this.sauvegarde.stats.meilleurs[this.mode.id].etages);
     this.vaA('jeu');
   }
 
@@ -123,7 +123,12 @@ export class Application {
     if (e.type === 'fin') this.attenteFin = DELAI_FIN;
     if (e.type !== 'pose' || this.sauvegarde.reglages.toujoursParfait) return;
     stats.meilleureSerie = Math.max(stats.meilleureSerie, partie.serie);
-    const nouveaux = debloque({ mode: partie.mode.id, altitude: partie.altitude, stats });
+    const nouveaux = debloque({
+      mode: partie.mode.id,
+      etages: partie.etagesPoses,
+      habitants: partie.habitants,
+      stats,
+    });
     this.succesPartie.push(...nouveaux);
   }
 
@@ -131,13 +136,18 @@ export class Application {
     const { stats, reglages } = this.sauvegarde;
     const { partie } = this;
     const id = partie.mode.id;
-    const ancienRecord = stats.records[id];
+    const ancien = { ...stats.meilleurs[id] };
     const compte = !reglages.toujoursParfait;
-    if (compte) stats.records[id] = Math.max(ancienRecord, partie.altitude);
+    if (compte) {
+      stats.meilleurs[id] = {
+        etages: Math.max(ancien.etages, partie.etagesPoses),
+        habitants: Math.max(ancien.habitants, partie.habitants),
+      };
+    }
     stats.parties++;
     enregistre(this.sauvegarde);
     this.scene.termine();
-    afficheFin({ partie, ancienRecord, compte, succes: this.succesPartie });
+    afficheFin({ partie, ancien, compte, succes: this.succesPartie });
     this.vaA('fin');
   }
 
@@ -200,6 +210,7 @@ export class Application {
       }
     };
     clic('#jouer', () => this.joue());
+    clic('[data-plein-ecran]', basculePleinEcran);
     clic('#reprendre', () => this.vaA('jeu'));
     clic('#bouton-pause', () => this.pause());
     clic('[data-action="recommencer"]', () => this.joue());

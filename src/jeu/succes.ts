@@ -5,7 +5,8 @@ import type { Stats } from './sauvegarde';
 /** Ce que les succès regardent : la partie en cours et le cumul de toutes les parties. */
 export interface Bilan {
   readonly mode: IdMode;
-  readonly altitude: number;
+  readonly etages: number;
+  readonly habitants: number;
   readonly stats: Stats;
 }
 
@@ -18,26 +19,38 @@ export interface Succes {
 }
 
 const dansMode =
-  (mode: IdMode, altitude: number) =>
+  (mode: IdMode, etages: number) =>
   (b: Bilan): boolean =>
-    b.mode === mode && b.altitude >= altitude;
+    b.mode === mode && b.etages >= etages;
 
 export const SUCCES: readonly Succes[] = [
   {
     id: 'first',
     icone: 'envol',
     nom: 'Premier envol',
-    but: '1 m',
-    atteint: (b) => b.altitude >= 1,
+    but: '1 étage',
+    atteint: (b) => b.etages >= 1,
   },
-  { id: 'm10', icone: 'etages', nom: '10 mètres', but: '10 m', atteint: (b) => b.altitude >= 10 },
-  { id: 'm50', icone: 'ville', nom: '50 mètres', but: '50 m', atteint: (b) => b.altitude >= 50 },
+  {
+    id: 'm10',
+    icone: 'etages',
+    nom: 'Dix étages',
+    but: '10 étages',
+    atteint: (b) => b.etages >= 10,
+  },
+  {
+    id: 'm50',
+    icone: 'ville',
+    nom: 'Gratte-ciel',
+    but: '50 étages',
+    atteint: (b) => b.etages >= 50,
+  },
   {
     id: 'm100',
     icone: 'eclipse',
-    nom: '100 mètres',
-    but: '100 m',
-    atteint: (b) => b.altitude >= 100,
+    nom: 'Cent étages',
+    but: '100 étages',
+    atteint: (b) => b.etages >= 100,
   },
   {
     id: 'combo5',
@@ -71,29 +84,43 @@ export const SUCCES: readonly Succes[] = [
     id: 'cubes30',
     icone: 'cubes',
     nom: 'Tailleur de cubes',
-    but: '30 m en Cubes',
+    but: '30 étages en Cubes',
     atteint: dansMode('cubes', 30),
   },
   {
     id: 'tempete30',
     icone: 'tempete',
     nom: 'Œil du cyclone',
-    but: '30 m en Tempête',
+    but: '30 étages en Tempête',
     atteint: dansMode('tempete', 30),
   },
   {
     id: 'chrono40',
     icone: 'chrono',
     nom: 'Contre la montre',
-    but: '40 m en Chrono',
-    atteint: dansMode('chrono', 40),
+    but: '25 étages en Chrono',
+    atteint: dansMode('chrono', 25),
   },
   {
     id: 'orbite',
     icone: 'orbite',
     nom: 'Mise en orbite',
-    but: '120 m',
-    atteint: (b) => b.altitude >= 120,
+    but: '75 étages',
+    atteint: (b) => b.etages >= 75,
+  },
+  {
+    id: 'quartier',
+    icone: 'habitants',
+    nom: 'Quartier vertical',
+    but: '500 habitants',
+    atteint: (b) => b.habitants >= 500,
+  },
+  {
+    id: 'megapole',
+    icone: 'habitants',
+    nom: 'Mégapole',
+    but: '1 500 habitants',
+    atteint: (b) => b.habitants >= 1500,
   },
 ];
 

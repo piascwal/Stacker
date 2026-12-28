@@ -52,11 +52,13 @@ void main(){
 export const TRAFIC_VERTEX = /* glsl */ `
 attribute vec4 aVoie;    // départ x, y, z, sens (0 : le long de x, 1 : le long de z)
 attribute vec2 aAllure;  // vitesse, phase
-varying float vTete;
+varying float vTete, vBord;
 varying vec3 vTeinte, vM;
 uniform float uTemps;
 void main(){
-  float s = (fract(aAllure.y + uTemps * aAllure.x / 240.0) - 0.5) * 240.0;
+  float u = fract(aAllure.y + uTemps * aAllure.x / 240.0);
+  float s = (u - 0.5) * 240.0;
+  vBord = smoothstep(0.0, 0.06, u) * smoothstep(1.0, 0.94, u);
   vec3 p = position * vec3(3.2, 0.10, 0.10);
   if (aAllure.x < 0.0) p.x = -p.x;
   vTete = position.x + 0.5;
@@ -69,12 +71,12 @@ void main(){
 }`;
 
 export const TRAFIC_FRAGMENT = /* glsl */ `
-varying float vTete;
+varying float vTete, vBord;
 varying vec3 vTeinte, vM;
 ${AMBIANCE}
 void main(){
   float f = 1.0 - exp(-max(distance(cameraPosition, vM) - 24.0, 0.0) * uDensite);
-  gl_FragColor = vec4(vTeinte * pow(vTete, 2.5) * 2.6 * (1.0 - f), 1.0);
+  gl_FragColor = vec4(vTeinte * pow(vTete, 2.5) * 2.6 * vBord * (1.0 - f), 1.0);
 }`;
 
 export const MER_VERTEX = /* glsl */ `

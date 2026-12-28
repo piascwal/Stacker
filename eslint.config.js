@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import ts from 'typescript-eslint';
 
 export default ts.config(
-  { ignores: ['assets/', 'node_modules/', 'outils/'] },
+  { ignores: ['assets/', 'node_modules/', 'outils/', 'sw.js'] },
   js.configs.recommended,
   ...ts.configs.strict,
   {

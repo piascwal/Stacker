@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="nuit" x2="0" y2="1"><stop stop-color="#14082e"/><stop offset=".62" stop-color="#6b1457"/><stop offset="1" stop-color="#22092e"/></linearGradient>
+    <linearGradient id="anneau" x1=".8" x2=".2" y2="1"><stop stop-color="#7ff6ff"/><stop offset=".45" stop-color="#00e5ff"/><stop offset="1" stop-color="#ff2bd6"/></linearGradient>
+    <linearGradient id="face" x2="0" y2="1"><stop stop-color="#2a1b55"/><stop offset="1" stop-color="#120a2c"/></linearGradient>
+    <filter id="halo" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="20"/></filter>
+    <filter id="lueur" x="-30%" y="-300%" width="160%" height="700%"><feGaussianBlur stdDeviation="8"/></filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#nuit)"/>
+  <circle cx="256" cy="206" r="122" fill="none" stroke="url(#anneau)" stroke-width="34" filter="url(#halo)"/>
+  <circle cx="256" cy="206" r="118" fill="#07030f" stroke="url(#anneau)" stroke-width="11"/>
+  <g id="tour">
+    <g transform="translate(0 0)">
+      <path d="M152 512V404h208v108z" fill="url(#face)"/>
+      <path d="M360 512V404l44-26v134z" fill="#0c0620"/>
+      <path d="M152 404l44-26h208l-44 26z" fill="#3a2470"/>
+      <g fill="#ffc46b"><path d="M172 424h30v44h-30zM262 424h30v44h-30z"/><path d="M308 424h30v44h-30z" fill="#7be4ff"/></g>
+      <path d="M152 488h208l44-26" fill="none" stroke="#ff2bd6" stroke-width="11" filter="url(#lueur)"/><path d="M152 488h208l44-26" fill="none" stroke="#ff8fe9" stroke-width="7"/>
+    </g>
+    <path d="M152 402V318h208v84z" fill="url(#face)"/>
+    <path d="M360 402V318l44-26v84z" fill="#0c0620"/>
+    <path d="M152 318l44-26h208l-44 26z" fill="#3a2470"/>
+    <g fill="#ffc46b"><path d="M217 334h30v40h-30zM308 334h30v40h-30z"/><path d="M172 334h30v40h-30z" fill="#7be4ff"/></g>
+    <path d="M152 392h208l44-26" fill="none" stroke="#00e5ff" stroke-width="11" filter="url(#lueur)"/><path d="M152 392h208l44-26" fill="none" stroke="#a5f7ff" stroke-width="7"/>
+    <path d="M200 300V216h160v84z" fill="#3b2310"/>
+    <path d="M360 300V216l44-26v84z" fill="#1f1108"/>
+    <path d="M200 216l44-26h160l-44 26z" fill="#7a4c16"/>
+    <g fill="#ffd98a"><path d="M218 232h30v40h-30zM264 232h30v40h-30zM310 232h30v40h-30z"/></g>
+    <g fill="#2a1405"><circle cx="279" cy="248" r="7"/><path d="M270 272v-8a9 9 0 0 1 18 0v8z"/></g>
+    <path d="M200 290h160l44-26" fill="none" stroke="#ffb52e" stroke-width="13" filter="url(#lueur)"/><path d="M200 290h160l44-26" fill="none" stroke="#ffe3a0" stroke-width="7"/>
+    <g fill="#ffb52e"><path d="m150 246 26-12 10 26-28 10z"/><path d="m118 292 16-10 11 15-17 11z"/><path d="m160 206 13-4 4 13-13 4z"/></g>
+  </g>
+</svg>

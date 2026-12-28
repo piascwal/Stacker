@@ -4,9 +4,20 @@ import type { Reglages } from './reglages';
 import { reglagesParDefaut } from './reglages';
 
 const CLE = 'neonAscension2';
+const FORMAT = 1;
+/** Marge du Parfait par défaut en 2.0, trop sévère. */
+const ANCIENNE_TOLERANCE = 5;
+
+/** Meilleurs scores d'un mode : chacun peut venir d'une partie différente. */
+export interface Meilleur {
+  etages: number;
+  habitants: number;
+}
 
 export interface Stats {
+  /** Records en mètres de la version 2.0, gardés mais plus affichés. */
   records: Record<IdMode, number>;
+  meilleurs: Record<IdMode, Meilleur>;
   meilleureSerie: number;
   bonusUtilises: number;
   parties: number;
@@ -14,16 +25,21 @@ export interface Stats {
 }
 
 export interface Sauvegarde {
+  /** 0 pour les sauvegardes d'avant la version 2.1. */
+  format: number;
   mode: IdMode;
   stats: Stats;
   reglages: Reglages;
 }
 
 function vierge(): Sauvegarde {
+  const zero = (): Meilleur => ({ etages: 0, habitants: 0 });
   return {
+    format: FORMAT,
     mode: 'classique',
     stats: {
       records: { classique: 0, cubes: 0, tempete: 0, chrono: 0 },
+      meilleurs: { classique: zero(), cubes: zero(), tempete: zero(), chrono: zero() },
       meilleureSerie: 0,
       bonusUtilises: 0,
       parties: 0,
@@ -76,7 +92,13 @@ function depuisV1(lire: (cle: string) => string | null): Sauvegarde {
 
 export function chargeSauvegarde(lire: (cle: string) => string | null = lit): Sauvegarde {
   const texte = lire(CLE);
-  return texte === null ? depuisV1(lire) : fusionne(vierge(), objetJson(texte));
+  if (texte === null) return depuisV1(lire);
+  const lu = objetJson(texte);
+  const s = fusionne(vierge(), lu);
+  if (lu['format'] === undefined && s.reglages.tolerance === ANCIENNE_TOLERANCE) {
+    s.reglages.tolerance = reglagesParDefaut().tolerance;
+  }
+  return s;
 }
 
 export function enregistre(s: Sauvegarde): void {

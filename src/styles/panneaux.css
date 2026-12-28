@@ -47,22 +47,31 @@ body[data-ecran='fin'] #fin .carte > * {
   font: 800 26px/1 var(--titre);
   color: var(--pale);
 }
-#fin-altitude {
+.scores {
   display: flex;
-  align-items: baseline;
+  align-items: flex-end;
+  gap: 26px;
+}
+.scores > div {
+  display: grid;
+  justify-items: center;
   gap: 8px;
-  font: 900 min(38vw, 21dvh) / 0.82 var(--titre);
+  font: 900 min(25vw, 17dvh) / 0.82 var(--titre);
   font-variant-numeric: tabular-nums;
 }
-#fin-altitude small {
-  font-size: 0.3em;
+.scores > div + div {
+  padding-left: 26px;
+  border-left: 2px solid #ffffff40;
+}
+.scores small {
+  font: 700 17px/1 var(--texte);
   color: var(--pale);
 }
 #fin-record {
   font-weight: 700;
   color: var(--pale);
 }
-#fin.record #fin-altitude,
+#fin.record .scores span,
 #fin.record #fin-record {
   color: var(--or);
   text-shadow: 0 0 40px #ffb52e90;
@@ -72,7 +81,7 @@ body[data-ecran='fin'] #fin .carte > * {
 }
 #fin-bilan {
   display: grid;
-  grid-template-columns: repeat(3, auto) minmax(0, 1.4fr);
+  grid-template-columns: repeat(2, auto) minmax(0, 1fr);
   gap: 18px;
   width: 100%;
   margin-block: 8px 6px;
@@ -301,8 +310,8 @@ input[type='range']::-moz-range-thumb {
     grid-template-columns: 1fr 1fr;
     width: min(100%, 560px);
   }
-  #fin-altitude {
-    font-size: 26dvh;
+  .scores > div {
+    font-size: 23dvh;
   }
   #fin .carte {
     gap: 4px;

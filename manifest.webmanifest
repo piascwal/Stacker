@@ -1,0 +1,24 @@
+{
+  "id": "./",
+  "name": "Neon Ascension",
+  "short_name": "Neon Ascension",
+  "description": "Empile des étages au-dessus d'une ville néon et loge ses habitants.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#0a0618",
+  "theme_color": "#0a0618",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "icones/icone-masque-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

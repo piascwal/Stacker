@@ -34,7 +34,8 @@ describe('Partie', () => {
     lacheVers(-0.05, 0.05);
     lacheVers(-0.05, 0.05);
     expect(partie.serie).toBe(2);
-    expect(partie.altitude).toBe(3);
+    expect(partie.etagesPoses).toBe(2);
+    expect(partie.habitants).toBe(41);
     expect(partie.support.largeur).toBe(partie.mode.largeur);
   });
 
@@ -45,6 +46,21 @@ describe('Partie', () => {
     expect(partie.support.largeur).toBeLessThan(partie.mode.largeur - 0.6);
     expect(partie.support.casseDroite).toBe(true);
     expect(journal.some((e) => e.type === 'pose' && e.morceaux.length === 1)).toBe(true);
+  });
+
+  it('loge moins de monde dans un étage cassé', () => {
+    const { partie, lacheVers } = lance('classique');
+    lacheVers(2.2, 2.6);
+    expect(partie.habitants).toBeGreaterThan(8);
+    expect(partie.habitants).toBeLessThan(14);
+  });
+
+  it('regagne de la largeur après trois Parfaits, sans la reperdre à la pose', () => {
+    const { partie, lacheVers } = lance('classique');
+    lacheVers(1.4, 1.6);
+    const avant = partie.support.largeur;
+    for (let i = 0; i < 4; i++) lacheVers(-0.05, 0.05);
+    expect(partie.support.largeur).toBeCloseTo(avant + 0.55);
   });
 
   it('refuse de lâcher un bloc pas encore arrivé', () => {

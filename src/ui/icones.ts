@@ -22,6 +22,8 @@ const TRACES = {
   bouclier: '<path d="M12 3 5 6v5.5c0 4.5 3 7.5 7 9.5 4-2 7-5 7-9.5V6z"/>',
   incassable: '<path d="M8 4h8l5 6-9 11L3 10zM3 10h18M8 4l4 17 4-17"/>',
   envol: '<path d="M12 21V6M6 11l6-7 6 7M8 21h8"/>',
+  habitants:
+    '<circle cx="9" cy="7.5" r="3.2"/><path d="M3 20v-2.5a6 6 0 0 1 12 0V20M15.5 4.7a3.2 3.2 0 0 1 0 5.6M17.5 12.5A6 6 0 0 1 21 17.5V20"/>',
   etages: '<path d="M5 19h14M6 15h12M7 11h10M8 7h8M10 3h4"/>',
   ville: '<path d="M3 21h18M5 21V9h5v12M10 21V4h6v17M16 21v-9h4v9M12.5 8h1M12.5 12h1"/>',
   eclipse:

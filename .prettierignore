@@ -3,3 +3,6 @@ index.html
 !src/index.html
 version.json
 package-lock.json
+sw.js
+icones/
+/manifest.webmanifest

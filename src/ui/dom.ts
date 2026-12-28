@@ -25,6 +25,9 @@ export function creeIcone(nom: NomIcone, classe = 'icone'): HTMLSpanElement {
   return e;
 }
 
+const FORMAT = new Intl.NumberFormat('fr-FR');
+export const nombre = (n: number): string => FORMAT.format(n);
+
 /** Dessine les icônes annoncées par `data-icone` dans la page. */
 export function poseIcones(): void {
   for (const e of document.querySelectorAll<HTMLElement>('[data-icone]')) {

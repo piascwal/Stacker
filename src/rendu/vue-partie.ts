@@ -13,7 +13,9 @@ import type { Particules } from './particules';
 const OR = new Color('#ffb52e');
 const BRAISE = new Color('#ff7a2e');
 const AXE_Z = new Vector3(0, 0, 1);
-const HAUTEUR_SOCLE = 60;
+/** Ce qui dépasse du sol : la fondation, puis le trottoir qui l'entoure. */
+const DEPASSE = 0.16;
+const HAUTEUR_SOCLE = 0.5;
 
 interface EtagePose {
   readonly numero: number;
@@ -56,16 +58,21 @@ export class VuePartie {
     this.tassement.remetAZero();
     const { largeur, profondeur } = partie.mode;
     this.socle = this.lot.ajoute({
-      largeur: largeur + 1.4,
+      largeur: largeur + 1.3,
       hauteur: HAUTEUR_SOCLE,
-      profondeur: profondeur + 1.4,
+      profondeur: profondeur + 1.3,
       couleur: this.ambiance.couleurTon(1),
       graine: 0.5,
       cubes: false,
     });
-    this.lot.place(this.socle, this.p.set(0, -HAUTEUR_SOCLE / 2, 0));
+    this.lot.place(this.socle, this.p.set(0, this.sol + 0.07 - HAUTEUR_SOCLE / 2, 0));
     for (const e of partie.etages) this.ajouteEtage(e, false);
     this.accroche(partie.bloc);
+  }
+
+  /** Hauteur du bitume : la fondation est enterrée et seul son dessus dépasse. */
+  get sol(): number {
+    return this.partie.mode.hauteur - DEPASSE;
   }
 
   /** Position du dernier étage posé, pour y accrocher les textes flottants. */

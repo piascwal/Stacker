@@ -4,7 +4,6 @@ import type { Reglages } from '../jeu/reglages';
 import { reglagesParDefaut } from '../jeu/reglages';
 import { choix, glissiere, interrupteur } from './champs';
 import { cree, creeIcone, trouve } from './dom';
-import { basculePleinEcran, pleinEcranPossible } from './plein-ecran';
 
 type Onglet = 'Jeu' | 'Son' | 'Commandes' | 'Labo';
 const ONGLETS: readonly Onglet[] = ['Jeu', 'Son', 'Commandes', 'Labo'];
@@ -52,7 +51,7 @@ export class PanneauReglages {
 
   private jeu(): HTMLElement[] {
     const { r } = this;
-    const champs = [
+    return [
       interrupteur('Guide de visée', r.guide, this.regle('guide')),
       interrupteur('Vibrations', r.vibrations, this.regle('vibrations')),
       interrupteur("Secousses d'écran", r.secousses, this.regle('secousses')),
@@ -63,12 +62,6 @@ export class PanneauReglages {
         this.regle('qualite'),
       ),
     ];
-    if (pleinEcranPossible()) {
-      const b = cree('button', 'etage', creeIcone('pleinEcran'), 'Plein écran');
-      b.addEventListener('click', basculePleinEcran);
-      champs.push(b);
-    }
-    return champs;
   }
 
   private son(): HTMLElement[] {
