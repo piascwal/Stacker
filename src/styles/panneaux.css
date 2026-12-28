@@ -1,0 +1,313 @@
+.voilee {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 28px;
+  background: #0a0618b8;
+  backdrop-filter: blur(14px);
+}
+.actions {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 360px);
+}
+.actions.cote {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+  width: 100%;
+}
+.actions.cote .etage {
+  padding-inline: 8px;
+  min-height: 74px;
+}
+
+#fin {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: linear-gradient(transparent 38%, #0a0618e0 66%, #0a0618);
+}
+#fin .carte {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 10px;
+  width: min(100%, 440px);
+}
+body[data-ecran='fin'] #fin .carte > * {
+  animation: monte 0.5s 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+@keyframes monte {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+#fin-motif {
+  font: 800 26px/1 var(--titre);
+  color: var(--pale);
+}
+#fin-altitude {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font: 900 min(38vw, 21dvh) / 0.82 var(--titre);
+  font-variant-numeric: tabular-nums;
+}
+#fin-altitude small {
+  font-size: 0.3em;
+  color: var(--pale);
+}
+#fin-record {
+  font-weight: 700;
+  color: var(--pale);
+}
+#fin.record #fin-altitude,
+#fin.record #fin-record {
+  color: var(--or);
+  text-shadow: 0 0 40px #ffb52e90;
+}
+#fin.record #fin-record {
+  font: 900 30px/1 var(--titre);
+}
+#fin-bilan {
+  display: grid;
+  grid-template-columns: repeat(3, auto) minmax(0, 1.4fr);
+  gap: 18px;
+  width: 100%;
+  margin-block: 8px 6px;
+  border-top: 1px solid #ffffff2c;
+}
+#fin-bilan div {
+  padding: 10px 0 4px;
+}
+#fin-bilan dt {
+  font-size: 14px;
+  color: var(--pale);
+}
+#fin-bilan dd {
+  font: 800 23px/1.05 var(--titre);
+}
+#fin-succes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  color: var(--or);
+  font-weight: 700;
+}
+#fin-succes span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.panneau {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: 560px;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 auto;
+  padding: var(--haut) var(--cote) var(--bas);
+  border: 0;
+  color: inherit;
+  background: #0f0824f5;
+}
+.panneau::backdrop {
+  background: #0a0618b0;
+}
+.panneau[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: monte 0.25s ease-out;
+}
+.panneau header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.panneau h2 {
+  font-size: 46px;
+}
+.panneau header .rond {
+  margin-right: -14px;
+}
+.panneau .corps {
+  flex: 1;
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+.panneau footer {
+  margin: 0;
+}
+
+.onglets,
+.segments {
+  display: flex;
+}
+.onglets button,
+.segments button {
+  flex: 1 1 auto;
+  min-height: 48px;
+  font: 800 21px/1 var(--titre);
+  color: var(--pale);
+  box-shadow: inset 0 -2px 0 #ffffff26;
+}
+.onglets [aria-selected='true'],
+.segments [aria-checked='true'] {
+  color: var(--encre);
+  box-shadow: inset 0 -3px 0 var(--a);
+  background: linear-gradient(transparent, #00e5ff26);
+}
+
+.champ {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  min-height: 60px;
+  padding-block: 8px;
+  border-bottom: 1px solid #ffffff1a;
+}
+.champ.large > input,
+.champ.large > .segments {
+  grid-column: 1 / -1;
+}
+.champ output {
+  font: 800 22px/1 var(--titre);
+  color: var(--a);
+}
+.corps > .etage {
+  width: 100%;
+  margin-top: 18px;
+}
+.commande {
+  grid-template-columns: 1fr auto 7.5em;
+  gap: 14px;
+}
+.commande em {
+  font-style: normal;
+  color: var(--pale);
+}
+kbd {
+  padding: 5px 10px;
+  font: 700 15px/1 var(--texte);
+  background: #2a1e50;
+  box-shadow: 0 3px 0 #06030f;
+}
+
+input[type='checkbox'] {
+  appearance: none;
+  position: relative;
+  width: 58px;
+  height: 32px;
+  margin: 0;
+  background: #2a2147;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+input[type='checkbox']::after {
+  content: '';
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: 24px;
+  background: #8d83ad;
+  transition: 0.15s;
+}
+input[type='checkbox']:checked {
+  background: #0a5a70;
+}
+input[type='checkbox']:checked::after {
+  transform: translateX(26px);
+  background: #d5fbff;
+  box-shadow: 0 0 14px var(--a);
+}
+input[type='range'] {
+  appearance: none;
+  width: 100%;
+  height: 40px;
+  margin: 0;
+  background: linear-gradient(90deg, var(--a) var(--part), #372c5c var(--part)) center / 100% 4px
+    no-repeat;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 30px;
+  background: var(--encre);
+  box-shadow: 0 0 14px var(--a);
+}
+input[type='range']::-moz-range-thumb {
+  width: 18px;
+  height: 30px;
+  border: 0;
+  border-radius: 0;
+  background: var(--encre);
+}
+
+.succes {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  align-items: center;
+  padding-block: 12px;
+  border-bottom: 1px solid #ffffff1a;
+  color: var(--pale);
+}
+.succes .icone {
+  grid-row: span 2;
+}
+.succes .icone svg {
+  width: 32px;
+  height: 32px;
+}
+.succes b {
+  font: 800 23px/1.1 var(--titre);
+}
+.succes small {
+  font-size: 15px;
+}
+.succes.obtenu b {
+  color: var(--encre);
+}
+.succes.obtenu .icone {
+  color: var(--or);
+  filter: drop-shadow(0 0 8px #ffb52e90);
+}
+
+@media (orientation: landscape) {
+  #fin {
+    justify-content: flex-start;
+    align-items: center;
+    padding-left: max(6vw, var(--cote));
+    background: linear-gradient(90deg, #0a0618e0, transparent 60%);
+  }
+  #fin .carte {
+    justify-items: start;
+  }
+  #fin-succes {
+    justify-content: start;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .voilee {
+    gap: 12px;
+  }
+  .voilee .actions {
+    grid-template-columns: 1fr 1fr;
+    width: min(100%, 560px);
+  }
+  #fin-altitude {
+    font-size: 26dvh;
+  }
+  #fin .carte {
+    gap: 4px;
+  }
+  #fin-bilan {
+    margin: 0;
+  }
+}

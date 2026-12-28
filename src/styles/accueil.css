@@ -1,0 +1,160 @@
+#accueil {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+#accueil::before {
+  content: '';
+  position: absolute;
+  inset: 46% 0 0;
+  background: linear-gradient(transparent, #0a0618d9 55%, #0a0618);
+  pointer-events: none;
+}
+
+h1 {
+  position: relative;
+  font: 900 min(27.5vw, 17dvh) / 0.8 var(--titre);
+  letter-spacing: -0.012em;
+  text-transform: uppercase;
+  text-shadow: 0 6px 40px #0a0618b0;
+}
+h1 .mot {
+  display: block;
+}
+
+/* « Ascension » est tranché comme un étage mal posé : le bas a glissé. */
+h1 .tranche {
+  position: relative;
+  width: max-content;
+  margin-top: 0.08em;
+  font-size: 0.79em;
+  color: transparent;
+  text-shadow: none;
+}
+h1 .tranche::before,
+h1 .tranche::after {
+  content: attr(data-mot);
+  position: absolute;
+  inset: 0;
+}
+h1 .tranche::before {
+  color: var(--encre);
+  clip-path: polygon(-10% -20%, 110% -20%, 110% 52%, -10% 64%);
+}
+h1 .tranche::after {
+  color: color-mix(in srgb, var(--a) 88%, white);
+  clip-path: polygon(-10% 65%, 110% 53%, 110% 130%, -10% 130%);
+  filter: drop-shadow(0 0 16px color-mix(in srgb, var(--a) 60%, transparent));
+  animation: glisse 7s cubic-bezier(0.3, 1.6, 0.5, 1) infinite;
+}
+@keyframes glisse {
+  0%,
+  86% {
+    transform: translate(0.05em, 0.035em);
+  }
+  90%,
+  94% {
+    transform: none;
+  }
+}
+
+.bas {
+  position: relative;
+  display: grid;
+  gap: 14px;
+}
+
+#modes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.mode {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 12px 2px 14px;
+  color: var(--pale);
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+.mode .icone svg {
+  width: 32px;
+  height: 32px;
+}
+.mode b {
+  font: 800 21px/1 var(--titre);
+}
+.mode small {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.mode::after {
+  content: '';
+  position: absolute;
+  inset: auto 3px 0;
+  height: 2px;
+  background: #ffffff2e;
+}
+.mode[aria-checked='true'] {
+  color: var(--encre);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--a) 24%, transparent));
+}
+.mode[aria-checked='true'] .icone {
+  color: var(--a);
+  filter: drop-shadow(0 0 8px var(--a));
+}
+.mode[aria-checked='true']::after {
+  height: 3px;
+  background: color-mix(in srgb, var(--a) 50%, white);
+  box-shadow: 0 0 14px 1px var(--a);
+}
+
+#accueil nav {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.version {
+  margin-left: auto;
+  color: var(--pale);
+  font-size: 14px;
+}
+
+@media (orientation: landscape) {
+  #accueil {
+    padding-left: max(5vw, var(--cote));
+    padding-block: max(5dvh, var(--haut)) max(4dvh, var(--bas));
+  }
+  #accueil::before {
+    inset: 0 45% 0 0;
+    background: linear-gradient(90deg, #0a0618e6 25%, transparent);
+  }
+  h1 {
+    font-size: min(29dvh, 14.5vw);
+  }
+  .bas {
+    width: min(480px, 46vw);
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  h1 {
+    font-size: 25dvh;
+  }
+  .bas {
+    gap: 6px;
+  }
+  .mode {
+    padding: 6px 2px 8px;
+    gap: 2px;
+  }
+  .mode .icone svg {
+    width: 24px;
+    height: 24px;
+  }
+  .etage.principal {
+    min-height: 58px;
+    font-size: 30px;
+  }
+}
