@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Neon Ascension</title>
+    <meta
+      name="claude:search"
+      content="Neon Ascension, un jeu d'empilement en 3D dans une ville néon sous une éclipse. Coupe la corde du balancier pour poser chaque étage ; ce qui dépasse se brise. Quatre modes : Classique, Cubes, Tempête et Chrono. Jeu de tour, stacker, arcade."
+    />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0a0618" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0618'/%3E%3Ccircle cx='16' cy='13' r='8' fill='%23000' stroke='%2300e5ff' stroke-width='2'/%3E%3Cpath d='M7 28v-4h18v4M10 24v-4h12v4' fill='%230a0618' stroke='%23ff2bd6' stroke-width='2'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body data-ecran="accueil">
+    <canvas id="scene"></canvas>
+    <div id="voile"></div>
+
+    <main id="hud" class="ecran" data-pour="jeu" aria-label="Partie en cours">
+      <div id="altimetre" aria-hidden="true">
+        <span id="alt-suivant"></span>
+        <div class="rail"><i id="alt-plein"></i><i id="alt-record"></i></div>
+        <span id="alt-zone"></span>
+      </div>
+      <div id="compteur">
+        <div><span id="altitude">0</span><small>m</small></div>
+        <div id="temps"></div>
+        <div id="vent" aria-hidden="true"><i></i></div>
+        <div id="effets"></div>
+      </div>
+      <div id="serie" aria-hidden="true"></div>
+      <button id="bouton-pause" class="rond" data-icone="pause" aria-label="Pause"></button>
+      <div id="transmission" role="status">
+        <b>Le Système</b>
+        <p></p>
+      </div>
+      <div id="etiquette" aria-hidden="true" hidden></div>
+      <div id="annonce" role="status"></div>
+      <div id="flottants" aria-hidden="true"></div>
+    </main>
+
+    <section id="accueil" class="ecran" data-pour="accueil">
+      <h1 aria-label="Neon Ascension">
+        <span class="mot">Neon</span>
+        <span class="mot tranche" data-mot="Ascension">Ascension</span>
+      </h1>
+      <div class="bas">
+        <div id="modes" role="radiogroup" aria-label="Mode de jeu"></div>
+        <button id="jouer" class="etage principal">Jouer</button>
+        <nav>
+          <button class="lien" data-ouvre="succes" data-icone="trophee">Succès</button>
+          <button class="lien" data-ouvre="reglages" data-icone="reglages">Réglages</button>
+          <span class="version"></span>
+        </nav>
+      </div>
+    </section>
+
+    <section class="ecran voilee" data-pour="pause">
+      <h2>Pause</h2>
+      <div class="actions">
+        <button id="reprendre" class="etage principal">Reprendre</button>
+        <button class="etage" data-action="recommencer">Recommencer</button>
+        <button class="etage" data-ouvre="reglages">Réglages</button>
+        <button class="etage" data-action="accueil">Accueil</button>
+      </div>
+    </section>
+
+    <section id="fin" class="ecran" data-pour="fin">
+      <div class="carte">
+        <p id="fin-motif"></p>
+        <div id="fin-altitude"><span></span><small>m</small></div>
+        <p id="fin-record"></p>
+        <dl id="fin-bilan"></dl>
+        <div id="fin-succes"></div>
+        <div class="actions cote">
+          <button class="etage" data-action="accueil">Accueil</button>
+          <button id="rejouer" class="etage principal" data-action="recommencer">Rejouer</button>
+        </div>
+      </div>
+    </section>
+
+    <dialog id="succes" class="panneau">
+      <header>
+        <h2>Succès</h2>
+        <button class="rond" data-ferme data-icone="fermer" aria-label="Fermer"></button>
+      </header>
+      <div class="corps"></div>
+    </dialog>
+
+    <dialog id="reglages" class="panneau">
+      <header>
+        <h2>Réglages</h2>
+        <button class="rond" data-ferme data-icone="fermer" aria-label="Fermer"></button>
+      </header>
+      <div class="onglets" role="tablist"></div>
+      <div class="corps"></div>
+      <footer class="version"></footer>
+    </dialog>
+
+    <div id="mise-a-jour" hidden>
+      Nouvelle version <button class="lien" id="recharger">Mettre à jour</button>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
