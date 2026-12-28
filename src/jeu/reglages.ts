@@ -28,7 +28,7 @@ export function reglagesParDefaut(): Reglages {
     guide: false,
     qualite: 'auto',
     secousses: true,
-    tolerance: 5,
+    tolerance: 7,
     inertie: 15,
     frequenceBonus: 18,
     cumulBonus: false,

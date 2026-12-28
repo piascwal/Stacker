@@ -19,21 +19,27 @@
   justify-items: center;
   pointer-events: none;
 }
-#compteur > div:first-child {
-  display: flex;
-  align-items: baseline;
-  gap: 5px;
-}
-#altitude {
+#etages {
   font: 900 clamp(84px, 24vw, 116px) / 0.88 var(--titre);
   font-variant-numeric: tabular-nums;
   text-shadow: 0 4px 30px #0a0618c0;
 }
-#compteur small {
-  font: 800 30px/1 var(--titre);
-  color: var(--pale);
+#compteur .gens {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 6px;
+  font: 800 32px/1 var(--titre);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 14px #0a0618;
 }
-#altitude.saute {
+.gens .icone {
+  color: var(--a);
+}
+#habitants {
+  display: inline-block;
+}
+.saute {
   animation: saute 0.28s cubic-bezier(0.2, 1.8, 0.5, 1);
 }
 @keyframes saute {
@@ -103,6 +109,15 @@
   position: absolute;
   top: calc(var(--haut) - 8px);
   right: calc(var(--cote) - 14px);
+}
+
+#hud .plein-ecran {
+  position: absolute;
+  top: calc(var(--haut) - 8px);
+  right: calc(var(--cote) + 40px);
+}
+.sans-plein-ecran .plein-ecran {
+  display: none;
 }
 
 /* Altimètre : le bord gauche de l'écran est la jauge de la zone en cours. */
@@ -217,6 +232,10 @@
   margin-top: -44px;
   font-size: 32px;
 }
+#flottants .gens {
+  margin-top: 34px;
+  font-size: 30px;
+}
 #flottants .danger {
   color: var(--danger);
 }
@@ -326,7 +345,7 @@
 }
 
 @media (orientation: landscape) {
-  #altitude {
+  #etages {
     font-size: clamp(64px, 17dvh, 130px);
   }
   #compteur {

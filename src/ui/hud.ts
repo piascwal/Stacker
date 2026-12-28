@@ -2,14 +2,15 @@ import type { TypeBonus } from '../jeu/bonus';
 import { NOMS_BONUS } from '../jeu/bonus';
 import type { Partie } from '../jeu/partie';
 import { indiceZone, ZONES } from '../jeu/zones';
-import { cree, creeIcone, relance, trouve } from './dom';
+import { cree, creeIcone, nombre, relance, trouve } from './dom';
 
 const SERIE_VISIBLE = 10;
 const TEMPS_CRITIQUE = 10;
 
 /** Affichage pendant la partie. Ne touche au DOM que lorsqu'une valeur change. */
 export class Hud {
-  private readonly altitude = trouve('altitude');
+  private readonly etages = trouve('etages');
+  private readonly habitants = trouve('habitants');
   private readonly temps = trouve('temps');
   private readonly vent = trouve('vent');
   private readonly effets = trouve('effets');
@@ -39,7 +40,7 @@ export class Hud {
   }
 
   avance(partie: Partie): void {
-    if (partie.altitude !== this.affichee) this.afficheAltitude(partie.altitude);
+    if (partie.etagesPoses !== this.affichee) this.afficheScore(partie);
     this.afficheTemps(partie);
     this.afficheEffets(partie);
     const ventActif = partie.mode.rafales > 0 || partie.pendule.ventFixe !== 0;
@@ -81,17 +82,19 @@ export class Hud {
     relance(this.annonce, 'visible');
   }
 
-  private afficheAltitude(altitude: number): void {
-    this.affichee = altitude;
-    this.altitude.textContent = String(altitude);
-    relance(this.altitude, 'saute');
-    const zone = indiceZone(altitude);
+  private afficheScore({ etagesPoses, habitants }: Partie): void {
+    this.affichee = etagesPoses;
+    this.etages.textContent = String(etagesPoses);
+    this.habitants.textContent = nombre(habitants);
+    relance(this.etages, 'saute');
+    relance(this.habitants, 'saute');
+    const zone = indiceZone(etagesPoses);
     const debut = ZONES[zone]?.debut ?? 0;
-    const fin = ZONES[zone + 1]?.debut ?? Math.max(this.record, altitude, debut + 80);
+    const fin = ZONES[zone + 1]?.debut ?? Math.max(this.record, etagesPoses, debut + 50);
     const part = (v: number): number => (v - debut) / (fin - debut);
-    this.plein.style.transform = `scaleY(${Math.min(1, part(altitude))})`;
+    this.plein.style.transform = `scaleY(${Math.min(1, part(etagesPoses))})`;
     const marque = part(this.record);
-    this.marque.hidden = marque <= 0 || marque > 1 || altitude >= this.record;
+    this.marque.hidden = marque <= 0 || marque > 1 || etagesPoses >= this.record;
     this.marque.style.bottom = `${marque * 100}%`;
     trouve('alt-zone').textContent = ZONES[zone]?.nom ?? '';
     trouve('alt-suivant').textContent = String(fin);

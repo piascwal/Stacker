@@ -75,7 +75,7 @@ export class MiseEnScene {
     if (e.type === 'pose') this.pose(e);
     else if (e.type === 'rate') this.rate(e.fatal);
     else if (e.type === 'bonus') this.dit(NOMS_BONUS[e.bonus], 'or');
-    else if (e.type === 'repousse') this.dit('+1 cube', 'or');
+    else if (e.type === 'repousse') this.dit(this.partie?.mode.cube ? '+1 cube' : 'Agrandi', 'or');
     else if (e.type === 'transmission') this.transmission.affiche(e.transmission);
     else if (e.type === 'zone') this.zone(e.indice);
     else if (e.type === 'palier') this.palier(e.etages, e.rang);
@@ -85,6 +85,7 @@ export class MiseEnScene {
     const { camera, post } = this.monde;
     const { serie, etage } = e;
     this.hud.afficheSerie(serie);
+    this.dit(`+${e.habitants}`, 'gens');
     if (etage.parfait) {
       camera.impact(0.45);
       camera.coupDeZoom(1.2 + Math.min(serie, 8) * 0.5);
@@ -103,8 +104,8 @@ export class MiseEnScene {
       post.decroche(1);
       this.vibre([30, 40, 30]);
     }
-    const hauteur = this.partie?.altitude ?? 0;
-    this.son.intensite(0.25 + Math.min(hauteur / 110, 0.4) + Math.min(serie, 8) * 0.045);
+    const hauteur = this.partie?.etagesPoses ?? 0;
+    this.son.intensite(0.25 + Math.min(hauteur / 70, 0.4) + Math.min(serie, 8) * 0.045);
   }
 
   private rate(fatal: boolean): void {
@@ -121,14 +122,15 @@ export class MiseEnScene {
   }
 
   private zone(indice: number): void {
-    this.hud.annonceTitre(ZONES[indice]?.nom ?? '', `${ZONES[indice]?.debut ?? 0} m`, 3);
+    this.hud.annonceTitre(ZONES[indice]?.nom ?? '', `${ZONES[indice]?.debut ?? 0} étages`, 3);
     this.monde.post.flash(0.8);
     this.monde.vue.lanceOnde(1.2, BLANC);
   }
 
   private palier(etages: number, rang: 1 | 2 | 3 | 4): void {
-    const zone = indiceZone(this.partie?.altitude ?? 0);
-    const vientDeChanger = (this.partie?.altitude ?? 0) - (ZONES[zone]?.debut ?? 0) < 6 && zone > 0;
+    const zone = indiceZone(this.partie?.etagesPoses ?? 0);
+    const vientDeChanger =
+      (this.partie?.etagesPoses ?? 0) - (ZONES[zone]?.debut ?? 0) < 1 && zone > 0;
     if (!vientDeChanger) this.hud.annonceTitre(String(etages), PALIERS[rang], rang);
     this.monde.camera.coupDeZoom(rang * 2.4);
     this.monde.vue.lanceOnde(0.5 + rang * 0.2, rang > 1 ? BLANC : undefined);

@@ -82,16 +82,16 @@ export class Monde {
     const tempete = partie.mode.id === 'tempete';
     this.ambiance.couvertVise = tempete ? 1 : 0;
     if (tempete) this.avanceOrage(dt);
-    this.ambiance.avance(dt, partie.altitude);
+    this.ambiance.avance(dt, partie.etagesPoses);
     this.vue.avance(dt);
     this.debris.avance(dt);
     this.camera.avance(dt, partie.sommet);
     const { regard } = this.camera;
-    const brume = this.camera.plan === 'fin' ? -14 : regard.y - 24;
+    const brume = this.camera.plan === 'fin' ? -26 : regard.y - 27;
     const u = this.ambiance.uniformes;
     u.uBrumeY.value += (brume - u.uBrumeY.value) * Math.min(1, dt * 2);
     u.uDensite.value = this.camera.plan === 'fin' ? 0.007 : 0.012;
-    this.decor.avance(dt, partie.altitude, 0, this.camera.camera.position);
+    this.decor.avance(dt, this.vue.sol, partie.sommet, this.camera.camera.position);
     this.particules.avance(dt, regard, u.uAccentA.value);
     this.pluie.avance(dt, tempete, partie.pendule.vent, regard);
   }

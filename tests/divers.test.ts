@@ -20,6 +20,14 @@ describe('sauvegarde', () => {
     expect(s.reglages.son).toBe(false);
   });
 
+  it('assouplit la marge par défaut de la 2.0, mais garde un choix du joueur', () => {
+    const lue = (contenu: string): number =>
+      chargeSauvegarde(memoire({ neonAscension2: contenu })).reglages.tolerance;
+    expect(lue('{"reglages":{"tolerance":5}}')).toBe(7);
+    expect(lue('{"reglages":{"tolerance":12}}')).toBe(12);
+    expect(lue('{"format":1,"reglages":{"tolerance":5}}')).toBe(5);
+  });
+
   it('ignore les valeurs abîmées', () => {
     const s = chargeSauvegarde(
       memoire({ neonAscension2: '{"reglages":{"musique":"fort","tolerance":9},"stats":3}' }),
@@ -40,9 +48,9 @@ describe('versions', () => {
 
 describe('zones', () => {
   it('progresse avec l’altitude', () => {
-    expect(indiceZone(14)).toBe(0);
-    expect(indiceZone(15)).toBe(1);
-    expect(progressionZones(25)).toBeCloseTo(1.5);
+    expect(indiceZone(9)).toBe(0);
+    expect(indiceZone(10)).toBe(1);
+    expect(progressionZones(35)).toBeCloseTo(2.5);
     expect(progressionZones(500)).toBe(4);
   });
 });

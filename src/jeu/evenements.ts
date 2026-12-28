@@ -28,6 +28,8 @@ export interface Bloc {
   readonly ton: 0 | 1;
   readonly graine: number;
   readonly bonus: TypeBonus | null;
+  /** Plus large que son support grâce à une série : rien ne se casse si la pose est parfaite. */
+  readonly agrandi: boolean;
 }
 
 export interface Pose {
@@ -35,7 +37,8 @@ export interface Pose {
   readonly etage: Etage;
   readonly morceaux: readonly Morceau[];
   readonly serie: number;
-  readonly gain: number;
+  /** Habitants qui emménagent dans cet étage. */
+  readonly habitants: number;
   readonly sauve: boolean;
 }
 

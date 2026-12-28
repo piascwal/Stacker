@@ -65,10 +65,10 @@ export class Ambiance {
     return ton === 0 ? this.uniformes.uAccentA.value : this.uniformes.uAccentB.value;
   }
 
-  avance(dt: number, altitude: number): void {
+  avance(dt: number, etages: number): void {
     const u = this.uniformes;
     u.uTemps.value += dt;
-    this.progression = amorti(this.progression, progressionZones(altitude), 1.2, dt);
+    this.progression = amorti(this.progression, progressionZones(etages), 1.2, dt);
     u.uCouvert.value = amorti(u.uCouvert.value, this.couvertVise, 1.5, dt);
     u.uEclair.value = amorti(u.uEclair.value, 0, 7, dt);
     u.uPouls.value = amorti(u.uPouls.value, 0, 3, dt);

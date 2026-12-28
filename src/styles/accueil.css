@@ -64,6 +64,14 @@ h1 .tranche::after {
   gap: 14px;
 }
 
+.lancer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+.sans-plein-ecran .lancer {
+  grid-template-columns: minmax(0, 1fr);
+}
 #modes {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -86,7 +94,14 @@ h1 .tranche::after {
 .mode b {
   font: 800 21px/1 var(--titre);
 }
+.mode small .icone svg {
+  width: 15px;
+  height: 15px;
+}
 .mode small {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
 }

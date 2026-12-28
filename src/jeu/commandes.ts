@@ -31,7 +31,7 @@ export const COMMANDES: readonly Commande[] = [
     nom: 'Plein écran',
     touches: ['KeyF'],
     affichage: 'F',
-    geste: 'Réglages',
+    geste: 'Bouton',
   },
 ];
 

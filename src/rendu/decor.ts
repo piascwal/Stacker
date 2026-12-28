@@ -1,67 +1,52 @@
 import {
-  AdditiveBlending,
-  BoxGeometry,
+  BackSide,
   Group,
-  InstancedBufferAttribute,
-  InstancedMesh,
-  Matrix4,
   Mesh,
   PlaneGeometry,
   ShaderMaterial,
   SphereGeometry,
   Vector3,
-  BackSide,
 } from 'three';
-import { aleaFixe, entre } from '../moteur/alea';
-import { lisse } from '../moteur/maths';
+import { amorti, lisse } from '../moteur/maths';
 import type { Ambiance } from './ambiance';
 import { CIEL_FRAGMENT, CIEL_VERTEX } from './shaders/ciel';
-import * as V from './shaders/ville';
+import { MER_FRAGMENT, MER_VERTEX } from './shaders/ville';
+import { Ville } from './ville';
 
-const IMMEUBLES = 520;
-const VEHICULES = 150;
-const RAYON_VIDE = 42;
-const RAYON_VILLE = 230;
-/** Descente du décor par mètre d'altitude : donne la vitesse de l'ascension. */
-const DESCENTE = 1.15;
-const ALTITUDE_NUAGES = 35;
+const COUCHES = 3;
 const DIRECTION_ECLIPSE = new Vector3(-0.47, 0.06, -1).normalize();
 
-/** Dégage la vue vers l'éclipse : les immeubles y sont plus bas. */
-function hauteurPermise(angle: number): number {
-  const vers = Math.atan2(DIRECTION_ECLIPSE.z, DIRECTION_ECLIPSE.x);
-  const ecart = Math.abs(Math.atan2(Math.sin(angle - vers), Math.cos(angle - vers)));
-  return 0.72 + 0.4 * lisse(0.05, 0.5, ecart);
-}
-
-/** Tout ce qui entoure la tour : ciel, ville, circulation et mer de nuages. */
+/** Tout ce qui entoure la tour : ciel, ville et mer de nuages. */
 export class Decor {
   readonly groupe = new Group();
-  private readonly ville = new Group();
+  private readonly ville: Ville;
   private readonly nuages: Mesh<PlaneGeometry, ShaderMaterial>[] = [];
-  private altitude = 0;
+  private progression = 0;
 
   constructor(private readonly ambiance: Ambiance) {
-    this.groupe.add(this.creeCiel(), this.ville);
-    this.ville.add(this.creeImmeubles(), this.creeTrafic());
-    for (let i = 0; i < 3; i++) this.groupe.add(this.creeNuages(i));
+    const uniformes = { ...ambiance.uniformes, uEclipse: { value: DIRECTION_ECLIPSE } };
+    this.ville = new Ville(uniformes);
+    this.ville.groupe.rotation.y = Math.atan2(-DIRECTION_ECLIPSE.x, -DIRECTION_ECLIPSE.z);
+    this.groupe.add(this.creeCiel(), this.ville.groupe);
+    for (let i = 0; i < COUCHES; i++) this.groupe.add(this.creeNuages(i));
   }
 
-  avance(dt: number, altitude: number, base: number, camera: Vector3): void {
-    this.altitude += (altitude - this.altitude) * Math.min(1, dt * 2.5);
-    const descente = this.altitude * DESCENTE;
-    this.ville.position.y = base - descente;
-    this.ville.visible = this.altitude < 95;
-    const presence = lisse(18, 38, this.altitude) * (1 - lisse(100, 125, this.altitude));
+  /** `sol` est la hauteur du bitume, `sommet` celle du haut de la tour. */
+  avance(dt: number, sol: number, sommet: number, camera: Vector3): void {
+    this.progression = amorti(this.progression, this.ambiance.progression, 2.5, dt);
+    this.ville.groupe.position.y = sol;
+    this.ville.groupe.visible = this.progression < 3.7;
+    const presence = lisse(1.4, 2.1, this.progression) * (1 - lisse(3.4, 3.9, this.progression));
     this.nuages.forEach((n, i) => {
       n.position.set(
         camera.x,
-        base - 9 - i * 5 - (this.altitude - ALTITUDE_NUAGES) * 0.32,
+        sommet - 9 - i * 4 - Math.max(0, this.progression - 2) * 7,
         camera.z,
       );
-      n.visible = presence > 0.01 && n.position.y < camera.y - 1;
+      const dessous = lisse(1, 5, camera.y - n.position.y);
+      n.visible = presence * dessous > 0.01;
       const u = n.material.uniforms['uOpacite'];
-      if (u) u.value = presence * (0.95 - i * 0.15);
+      if (u) u.value = presence * dessous * (0.95 - i * 0.15);
     });
   }
 
@@ -79,72 +64,10 @@ export class Decor {
     return ciel;
   }
 
-  private creeImmeubles(): InstancedMesh {
-    const alea = aleaFixe(2049);
-    const geometrie = new BoxGeometry(1, 1, 1);
-    const tailles = new Float32Array(IMMEUBLES * 3);
-    const graines = new Float32Array(IMMEUBLES);
-    const lot = new InstancedMesh(
-      geometrie,
-      new ShaderMaterial({
-        vertexShader: V.VILLE_VERTEX,
-        fragmentShader: V.VILLE_FRAGMENT,
-        uniforms: this.ambiance.uniformes,
-      }),
-      IMMEUBLES,
-    );
-    for (let i = 0; i < IMMEUBLES; i++) {
-      const rayon = RAYON_VIDE + (RAYON_VILLE - RAYON_VIDE) * Math.pow(alea(), 1.5);
-      const angle = alea() * Math.PI * 2;
-      const geant = alea() > 0.86 && rayon > 85;
-      const h = (geant ? entre(alea, 48, 70) : entre(alea, 14, 42)) * hauteurPermise(angle);
-      const l = entre(alea, 3.5, 9) * (geant ? 1.3 : 1);
-      const p = l * entre(alea, 0.7, 1.4);
-      tailles.set([l, h, p], i * 3);
-      graines[i] = alea();
-      const y = -44 + h / 2;
-      const x = Math.round((Math.cos(angle) * rayon) / 4) * 4;
-      const z = Math.sin(angle) * rayon;
-      // Rien de trop près de la caméra, qui se tient côté z positif.
-      lot.setMatrixAt(i, new Matrix4().makeTranslation(x, y, z > -18 ? z + 70 : z));
-    }
-    geometrie.setAttribute('aTaille', new InstancedBufferAttribute(tailles, 3));
-    geometrie.setAttribute('aGraine', new InstancedBufferAttribute(graines, 1));
-    lot.frustumCulled = false;
-    return lot;
-  }
-
-  private creeTrafic(): InstancedMesh {
-    const alea = aleaFixe(88);
-    const geometrie = new BoxGeometry(1, 1, 1);
-    const voies = new Float32Array(VEHICULES * 4);
-    const allures = new Float32Array(VEHICULES * 2);
-    for (let i = 0; i < VEHICULES; i++) {
-      const sens = alea() < 0.65 ? 0 : 1;
-      const voie = Math.floor(alea() * 7);
-      const ecart = (voie % 2 === 0 ? -1 : 1) * (15 + voie * 9);
-      const y = -26 + voie * 4.2 + alea() * 0.5;
-      voies.set(sens ? [ecart, y, 0, 1] : [0, y, -Math.abs(ecart), 0], i * 4);
-      allures.set([entre(alea, 9, 17) * (alea() < 0.5 ? -1 : 1), alea()], i * 2);
-    }
-    geometrie.setAttribute('aVoie', new InstancedBufferAttribute(voies, 4));
-    geometrie.setAttribute('aAllure', new InstancedBufferAttribute(allures, 2));
-    const materiau = new ShaderMaterial({
-      vertexShader: V.TRAFIC_VERTEX,
-      fragmentShader: V.TRAFIC_FRAGMENT,
-      uniforms: this.ambiance.uniformes,
-      blending: AdditiveBlending,
-      depthWrite: false,
-    });
-    const lot = new InstancedMesh(geometrie, materiau, VEHICULES);
-    lot.frustumCulled = false;
-    return lot;
-  }
-
   private creeNuages(couche: number): Mesh {
     const materiau = new ShaderMaterial({
-      vertexShader: V.MER_VERTEX,
-      fragmentShader: V.MER_FRAGMENT,
+      vertexShader: MER_VERTEX,
+      fragmentShader: MER_FRAGMENT,
       uniforms: {
         ...this.ambiance.uniformes,
         uOpacite: { value: 0 },
@@ -154,7 +77,7 @@ export class Decor {
       depthWrite: false,
     });
     const mer = new Mesh(new PlaneGeometry(480, 480).rotateX(-Math.PI / 2), materiau);
-    mer.renderOrder = -5 - couche;
+    mer.renderOrder = 1 - couche;
     this.nuages.push(mer);
     return mer;
   }

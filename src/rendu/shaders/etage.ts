@@ -48,29 +48,65 @@ vec3 lampePiece(float h, vec3 teinte, float parfait){
   return mix(c, vec3(1.0, 0.7, 0.22), parfait);
 }`;
 
+/** Petits habitants : ils s'installent un par un après la pose, saluent, puis vont et viennent. */
+const HABITANTS = /* glsl */ `
+float segment(vec2 p, vec2 a, vec2 b, float r){
+  vec2 pa = p - a, ba = b - a;
+  return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)) - r;
+}
+// Moment où cette pièce s'allume ; négatif si l'étage n'est pas (ou pas encore) habité.
+float depuisArrivee(float h){
+  return vEtat.z < -500.0 ? -1.0 : uTemps - vEtat.z - 0.25 - fract(h * 57.0) * 1.7;
+}
+// q : position dans la pièce, pieds en y = 0, pour une taille de 1.
+vec4 habitant(vec2 q, float h, float age){
+  float pas = uTemps * (0.5 + h) + h * 40.0;
+  float marche = smoothstep(2.5, 3.5, age);
+  float dx = sin(pas) * 0.32 * marche;
+  float saut = age < 2.5 ? abs(sin(age * 8.0)) * 0.09 : abs(sin(pas * 6.0)) * 0.025 * abs(cos(pas));
+  q -= vec2(dx, saut);
+  q /= smoothstep(0.0, 0.25, age) + 1e-3;
+  float tete = length(q - vec2(0.0, 0.84)) - 0.15;
+  float corps = segment(q, vec2(0.0, 0.36), vec2(0.0, 0.52), 0.155);
+  float jambe = sin(pas * 6.0) * 0.07 * marche;
+  float jambes = min(segment(q, vec2(-0.07, 0.3), vec2(-0.07 - jambe, 0.04), 0.055), segment(q, vec2(0.07, 0.3), vec2(0.07 + jambe, 0.04), 0.055));
+  float salut = age < 2.8 ? 0.80 + 0.12 * sin(age * 16.0) : 0.30;
+  float bras = min(segment(q, vec2(0.12, 0.55), vec2(0.30, salut), 0.045), segment(q, vec2(-0.12, 0.55), vec2(-0.24, 0.30), 0.045));
+  vec3 habit = 0.55 + 0.45 * cos(6.283 * (fract(h * 23.0) + vec3(0.0, 0.33, 0.67)));
+  vec3 peau = mix(vec3(1.0, 0.70, 0.50), vec3(0.36, 0.20, 0.12), fract(h * 91.0));
+  vec3 cheveux = mix(vec3(0.05, 0.03, 0.03), vec3(0.75, 0.42, 0.12), step(0.7, fract(h * 37.0)));
+  vec3 c = vec3(0.07, 0.08, 0.20);
+  if (min(corps, bras) < 0.0) c = habit;
+  if (tete < 0.0) c = q.y > 0.88 ? cheveux : peau;
+  float d = min(min(tete, corps), min(jambes, bras));
+  float flou = max(fwidth(q.x), 1e-3);
+  return vec4(c, smoothstep(flou * 0.7, -flou * 0.7, d));
+}`;
+
 const FACES = /* glsl */ `
 vec3 facade(vec2 uv, vec2 demi, vec3 rayon, float cote, vec3 teinte){
-  const float PAS = 0.46, ETAGE = 0.92;
-  if (demi.y > 2.0) { // le socle : une façade haute, faite d'étages répétés
-    uv.y = (fract((uv.y - demi.y) / ETAGE) - 0.5) * ETAGE;
-    demi.y = ETAGE * 0.5;
-  }
+  const float PAS = 0.46;
   float x = uv.x + (cote < 0.5 ? vCoupe.z : 0.0);
   float id = floor(x / PAS);
   float fx = (x / PAS - id - 0.5) * PAS;
   vec2 vitre = vec2(PAS * 0.5 - 0.035, demi.y - 0.2);
   float flou = max(fwidth(x), 1e-4);
   float masque = smoothstep(flou, -flou, abs(fx) - vitre.x) * smoothstep(flou, -flou, abs(uv.y - 0.03) - vitre.y);
-  float niveau = floor((vL.y - vTaille.y * 0.5) / ETAGE);
-  float h = hasard(vec2(id + cote * 37.0, floor(vEtat.x * 911.0) + niveau));
-  float allume = step(0.38, h) * (0.55 + 0.45 * hasard(vec2(h * 71.0, 3.0)));
+  float h = hasard(vec2(id + cote * 37.0, floor(vEtat.x * 911.0)));
+  float age = depuisArrivee(h);
+  float allume = step(0.25, h) * (0.55 + 0.45 * hasard(vec2(h * 71.0, 3.0))) * (age > 0.0 ? 1.0 : 0.22);
   vec3 lampe = lampePiece(hasard(vec2(h * 13.0, 9.0)), teinte, vEtat.y);
   vec3 dedans = piece(vec2(fx, uv.y - 0.03), rayon, vec2(PAS * 0.5, demi.y - 0.18), h, lampe) * allume;
+  if (age > 0.0 && h > 0.25 && flou < 0.12) {
+    const float TAILLE = 0.40;
+    vec2 q = vec2(fx, uv.y - 0.03 + demi.y - 0.18) + rayon.xy / max(rayon.z, 0.2) * 0.12;
+    vec4 gens = habitant(q / TAILLE, h, age);
+    dedans = mix(dedans, gens.rgb * (0.55 + 0.45 * lampe) * 1.25, gens.a);
+  }
   vec3 loin = lampe * allume * 0.3;
   vec3 c = mix(dedans, loin, smoothstep(0.05, 0.25, flou)) * masque * 0.62;
   float rail = abs(uv.y + demi.y - 0.085);
-  float socle = vTaille.y > 2.0 ? 0.25 : 1.0;
-  c += teinte * socle * (2.0 * smoothstep(0.028 + flou, 0.018, rail) + 0.16 * exp(-rail * 13.0));
+  c += teinte * (2.0 * smoothstep(0.028 + flou, 0.018, rail) + 0.16 * exp(-rail * 13.0));
   return c;
 }
 vec3 faceCubes(vec2 uv, vec2 demi, vec3 rayon, float cote, vec3 teinte){
@@ -88,6 +124,11 @@ vec3 faceCubes(vec2 uv, vec2 demi, vec3 rayon, float cote, vec3 teinte){
   vec3 lueur = mix(teinte, mix(uAccentA, uAccentB, h), 0.35 * (1.0 - vEtat.y));
   vec3 col = lueur * verre * (0.035 + (0.15 + 0.85 * h * h) * coeur);
   col += lueur * 1.15 * smoothstep(0.016 + flou, 0.004, abs(forme));
+  float age = depuisArrivee(h);
+  if (age > 0.0 && cote < 1.5 && flou < 0.2) {
+    vec4 gens = habitant((q + vec2(0.0, c * 0.5 - 0.10)) / 0.34, h, age);
+    col = mix(col, gens.rgb * 1.1, gens.a * verre);
+  }
   float joint = c * 0.5 - max(abs(q.x), abs(q.y));
   return col * smoothstep(0.0, 0.03, joint);
 }
@@ -120,6 +161,7 @@ flat varying vec4 vEtat, vCoupe;
 ${BRUIT}
 ${AMBIANCE}
 ${DECOR}
+${HABITANTS}
 ${FACES}
 void main(){
   vec3 demi3 = vTaille * 0.5;

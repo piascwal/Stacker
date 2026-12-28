@@ -6,6 +6,7 @@ import * as C from './constantes';
 import type { Decoupe } from './decoupe';
 import { coupeCubes, coupeNette, recouvre } from './decoupe';
 import type { Bloc, Etage, Evenement } from './evenements';
+import { habitantsDe } from './habitants';
 import type { Mode } from './modes';
 import { Pendule } from './pendule';
 import type { Regles } from './regles';
@@ -24,7 +25,7 @@ export class Partie {
   readonly secousse = new Ressort(46, 2.6);
   phase: Phase = 'arrivee';
   bloc: Bloc;
-  altitude = 0;
+  habitants = 0;
   serie = 0;
   meilleureSerie = 0;
   parfaits = 0;
@@ -149,9 +150,10 @@ export class Partie {
     const marge = this.tolerance * (this.effets.aimant ? C.FACTEUR_AIMANT : 1);
     const cale = this.regles.toujoursParfait || Math.abs(ecart) <= marge;
     this.effets.aimant = false;
-    if (cale) b.x = support.x;
+    // Un bloc décalé glisse un peu vers son support : la casse pardonne d'autant.
+    b.x = cale ? support.x : b.x - Math.sign(ecart) * this.tolerance;
 
-    let coupe = this.coupe();
+    let coupe = this.coupe(cale);
     let sauve = false;
     if (!coupe.reste) {
       if (!this.effets.bouclier) {
@@ -167,12 +169,12 @@ export class Partie {
     this.pose(coupe, parfait, sauve);
   }
 
-  private coupe(): Decoupe {
+  private coupe(cale: boolean): Decoupe {
     const b = this.bloc;
     const coupe = this.mode.cube
       ? coupeCubes(b, this.support, this.mode.cube)
       : coupeNette(b, this.support);
-    if (coupe.reste && b.bonus === 'incassable') {
+    if (coupe.reste && (b.bonus === 'incassable' || (b.agrandi && cale))) {
       return { reste: { x: b.x, largeur: b.largeur }, morceaux: [] };
     }
     return coupe;
@@ -192,7 +194,7 @@ export class Partie {
       casseGauche: morceaux.some((m) => m.cote < 0),
       casseDroite: morceaux.some((m) => m.cote > 0),
     };
-    const zoneAvant = indiceZone(this.altitude);
+    const zoneAvant = indiceZone(this.etagesPoses);
     this.etages.push(etage);
     this.serie = parfait ? this.serie + 1 : 0;
     this.meilleureSerie = Math.max(this.meilleureSerie, this.serie);
@@ -200,10 +202,10 @@ export class Partie {
       this.parfaits++;
       if (this.mode.duree > 0) this.tempsRestant += C.CHRONO_PAR_PARFAIT;
     }
-    const gain = 1 + borne(this.serie - 1, 0, C.BONUS_SERIE_MAX);
-    this.altitude += gain;
+    const habitants = habitantsDe(etage.largeur, this.mode, this.serie);
+    this.habitants += habitants;
     this.pulsation = Math.min(this.pulsationMax, this.pulsation + this.mode.pulsationParEtage);
-    this.emet({ type: 'pose', etage, morceaux, serie: this.serie, gain, sauve });
+    this.emet({ type: 'pose', etage, morceaux, serie: this.serie, habitants, sauve });
     this.suites(b.bonus, zoneAvant);
     this.suivant();
   }
@@ -217,7 +219,7 @@ export class Partie {
     const n = this.etagesPoses;
     const rang = rangPalier(n);
     if (rang) this.emet({ type: 'palier', etages: n, rang });
-    const zone = indiceZone(this.altitude);
+    const zone = indiceZone(this.etagesPoses);
     if (zone !== zoneAvant) this.emet({ type: 'zone', indice: zone });
     this.ecouteSysteme();
   }
@@ -262,27 +264,31 @@ export class Partie {
   private creeBloc(): Bloc {
     const rang = this.etages.length;
     const bonus = this.effets.tire(this.alea, rang, this.regles.bonus);
+    const agrandi = this.serie > 0 && this.serie % C.SERIE_REPOUSSE === 0 && this.peutGrandir;
+    if (agrandi) this.emet({ type: 'repousse' });
     return {
       x: this.pendule.x,
       y: this.attache - this.pendule.y + C.HAUTEUR_ARRIVEE,
       angle: this.pendule.inclinaison,
       vx: 0,
       vy: 0,
-      largeur: this.largeurSuivante(),
+      largeur: this.largeurSuivante(agrandi),
       rang,
       ton: rang % 2 === 0 ? 0 : 1,
       graine: this.alea(),
       bonus,
+      agrandi,
     };
   }
 
-  private largeurSuivante(): number {
+  private get peutGrandir(): boolean {
+    return this.support.largeur < this.mode.largeur - 0.01;
+  }
+
+  private largeurSuivante(agrandi: boolean): number {
     const { cube, largeur: depart } = this.mode;
     let largeur = this.support.largeur;
-    if (cube && this.serie > 0 && this.serie % C.SERIE_REPOUSSE === 0 && largeur < depart - 0.01) {
-      largeur += cube;
-      this.emet({ type: 'repousse' });
-    }
+    if (agrandi) largeur = cube ? largeur + cube : Math.min(depart, largeur + C.LARGEUR_REPOUSSE);
     if (!this.effets.elargi) return largeur;
     this.effets.elargi = false;
     if (cube) return largeur + cube * C.COLONNES_ELARGI;
